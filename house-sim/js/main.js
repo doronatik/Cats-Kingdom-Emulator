@@ -248,7 +248,25 @@ addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDra
 }
 
 // buttons
-document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { go(b.dataset.go); $('places').classList.add('hidden'); }));
+// the quick-jump list: every room, grouped by floor (rebuilt when a newer house is swapped in)
+function fillPlaces() {
+  const box = $('places');
+  box.textContent = '';
+  let floor = null;
+  for (const s of B.spots || []) {
+    if (s.floor !== floor) { floor = s.floor; const h = document.createElement('div'); h.className = 'grp'; h.textContent = floor; box.append(h); }
+    const b = document.createElement('button');
+    b.textContent = s.name;
+    b.addEventListener('click', () => { player.place(...s.at); camFeet = player.feet; box.classList.add('hidden'); });
+    box.append(b);
+  }
+}
+fillPlaces();
+// a press anywhere outside the open list closes it
+document.addEventListener('pointerdown', (e) => {
+  const box = $('places');
+  if (!box.classList.contains('hidden') && !box.contains(e.target) && !$('btn-places').contains(e.target)) box.classList.add('hidden');
+}, true);
 $('btn-places').addEventListener('click', () => toggle('places'));
 $('btn-time').addEventListener('click', () => setTime(tod + 1));
 $('btn-map').addEventListener('click', () => toggle('mapwrap'));
@@ -480,6 +498,7 @@ async function hotSwap() {
     player.colliders = B.colliders; player.floors = B.floors; player.ceilingAt = ceilAt;
     for (const pl of lampPool) pl.userData.lamp = null;
     setTime(tod);
+    fillPlaces();
     toast('הבית עודכן'); setTimeout(() => toast(''), 1800);
     busy = false;
     return true;

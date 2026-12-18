@@ -305,12 +305,8 @@ export function buildFurniture(B, M) {
   { const F = at(0.8, 7.2, L2, N); F.box(M.woodLight, -1.0, 1.0, -0.42, 0.42, 0, 0.22); F.rbox(M.fabricWhite, -0.98, 0.98, -0.4, 0.4, 0.22, 0.38, 0.05); F.rbox(M.fabricRose, -0.95, -0.5, -0.3, 0.3, 0.36, 0.48, 0.05); F.rbox(M.fabricGreen, 0.1, 0.95, -0.38, 0.38, 0.37, 0.42, 0.03); }
   bookshelf(at(-0.24, 5.9, L2, E), M, 1.1, 0.95, 0.28, M.woodLight, 2, 3);
 
-  // ---- roof terrace: solar tank, AC condensers (as marked on the roof plan), a small sitting corner
+  // ---- roof terrace: AC condensers (as marked on the roof plan), a small sitting corner
   { const z = L2 - 0.1;
-    const Ft = at(3.2, 8.95, z);
-    for (const x of [-0.45, 0.45]) { Ft.box(M.steel, x - 0.02, x + 0.02, -0.3, 0.3, 0, 0.5); }
-    const g = new THREE.CylinderGeometry(0.3, 0.3, 1.2, 20); g.rotateZ(Math.PI / 2);
-    Ft.geo(M.whiteGloss, g, 0, 0, 0.8); g.dispose(); Ft.collide(-0.6, 0.6, -0.3, 0.3, 0, 1.1);
     for (const x of [4.35, 5.2]) { const F = at(x, 9.2, z, N); F.rbox(M.aluWhite, -0.38, 0.38, -0.16, 0.16, 0.08, 0.68, 0.02); const f = new THREE.CylinderGeometry(0.22, 0.22, 0.02, 20); f.rotateX(Math.PI / 2); F.geo(M.alu, f, -0.08, -0.165, 0.38); f.dispose(); F.collide(-0.38, 0.38, -0.16, 0.16, 0, 0.7); }
     table(at(4.6, 7.55, z), M, 0.6, 0.6, 0.55, M.deck, M.iron);
     chair(at(3.95, 7.55, z, E), M, M.fabricBeige, M.iron); chair(at(5.25, 7.55, z, W), M, M.fabricBeige, M.iron);

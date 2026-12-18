@@ -618,6 +618,17 @@ export function buildHouse(B, M) {
     const g2 = new THREE.BoxGeometry(1.06, 0.05, 1.96);
     B.mesh(M.aluWhite, g2, new THREE.Matrix4().compose(P(x + 0.5, 5.6, roofTop(5.6) + 0.06), q, new THREE.Vector3(1, 1, 1)));
   }
+  // the hot-water tank lies on the tiles just north of the collectors, below the ridge
+  { const ty = 4.42, tz = roofTop(ty) + 0.4, tx = 5.08;
+    const g = new THREE.CylinderGeometry(0.3, 0.3, 1.3, 22); g.rotateZ(Math.PI / 2);
+    B.mesh(M.whiteGloss, g, new THREE.Matrix4().makeTranslation(tx, tz, ty)); g.dispose();
+    for (const s of [-1, 1]) {
+      const c = new THREE.SphereGeometry(0.3, 18, 10); c.scale(0.35, 1, 1);
+      B.mesh(M.whiteGloss, c, new THREE.Matrix4().makeTranslation(tx + s * 0.65, tz, ty)); c.dispose();
+      B.box(tx + s * 0.45 - 0.02, tx + s * 0.45 + 0.02, ty - 0.3, ty + 0.3, roofTop(ty + 0.3) - 0.02, tz - 0.22, M.steel);
+      B.beam(M.steel, [tx + s * 0.3, ty + 0.2, tz - 0.24], [tx + s * 0.3, 4.82, roofTop(4.82) + 0.12], 0.025, 0.025);
+    }
+  }
 
   // ---- rooms (for the HUD label + minimap) and ceiling lamps
   const room = (name, x0, x1, y0, y1, z) => B.rooms.push({ name, x0, x1, y0, y1, z0: z - 0.4, z1: z + 2.0 });
@@ -643,6 +654,18 @@ export function buildHouse(B, M) {
   room('שירותי הורים', -0.6, 2.75, 0, 4.4, L2);
   room('חדר רז', -0.6, 2.75, 4.4, 7.9, L2);
   room('מרפסת חתולים', 2.5, 6.0, 6.5, 9.7, L2 - 0.1);
+
+  // quick jumps: a standing point in every room, [x, y, feet, facing in degrees (0 = north, 90 = west), pitch]
+  B.spots = [
+    ['בחוץ', 'שער הכניסה', -3.0, 1.9, -0.65, -100, 4], ['בחוץ', 'חניה', -2.4, 5.2, -0.65, 180, -3],
+    ['בחוץ', 'גינה', 9.6, 3.6, -0.1, 95, -2], ['בחוץ', 'פרגולה', 6.9, 2.9, -0.1, -90, -4],
+    ['קומת קרקע', 'מבואת כניסה', 0.9, 5.6, 0, -90, -3], ['קומת קרקע', 'סלון', 2.3, 5.3, 0, -70, -3], ['קומת קרקע', 'פינת אוכל', 2.25, 4.05, 0, 40, -8],
+    ['קומת קרקע', 'מטבח', 2.1, 7.0, 0, -110, -8], ['קומת קרקע', 'מזווה', 5.5, 5.75, 0, 0, -6], ['קומת קרקע', 'שירותי אורחים', 0.75, 8.45, 0, 180, -8],
+    ["קומה א'", 'לובי', 1.9, 5.3, L1, 90, -4], ["קומה א'", 'חדר עדיה', 3.7, 3.1, L1, -50, -6], ["קומה א'", 'חדר ירדן', 1.0, 7.7, L1, 120, -6],
+    ["קומה א'", 'חדר איתן', 3.8, 7.4, L1, -120, -6], ["קומה א'", 'חדר רחצה', 1.4, 3.3, L1, -90, -8], ["קומה א'", 'חדר כביסה', 1.3, 1.3, L1, -90, -8],
+    ['עליית הגג', 'מבואה', 2.95, 5.95, L2, 0, -4], ['עליית הגג', 'חדר הורים', 3.4, 3.5, L2, -55, -6], ['עליית הגג', 'שירותי הורים', 1.7, 2.9, L2, 50, -8],
+    ['עליית הגג', 'חדר רז', 1.4, 5.6, L2, 150, -6], ['עליית הגג', 'מרפסת חתולים', 4.6, 8.4, L2 - 0.1, 20, -4],
+  ].map(([floor, name, ...at]) => ({ floor, name, at }));
 
   const lamp = (x, y, z, power = 1, kind = 'spot') => B.lamps.push({ x, y, z, power, kind });
   lamp(4.4, 2.2, g1, 1.1, 'flush'); lamp(1.4, 3.0, g1, 0.9, 'flush'); lamp(1.7, 5.4, g1, 0.8); lamp(3.6, 7.9, g1, 1.1, 'flush'); lamp(0.65, 8.7, g1, 0.5);
