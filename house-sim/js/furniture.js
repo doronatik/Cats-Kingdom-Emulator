@@ -324,10 +324,8 @@ export function buildFurniture(B, M) {
   bed(at(4.6, 1.75, L2, S), M, 1.6, 2.0, M.fabricTeal, M.woodLight);
   nightstand(at(3.52, 0.98, L2, S), M); nightstand(at(5.68, 0.98, L2, S), M);
   B.rug(M.rug3, 3.2, 6.0, 1.9, 3.7, L2 + 0.012);
-  cabinet(at(5.96, 3.45, L2, W), M, 1.3, 0.45, 0.08, 0.88, M.woodLight, 3, M.brass);
-  plant(at(5.96, 3.0, L2 + 0.88), M, 0.4, 'small');
-  { const F = at(5.96, 3.75, L2 + 0.88); books(F, M, -0.15, 0.15, 0, 0, 0.2, 5); }
-  frameArt(M.art2, 4.55, 4.295, L2 + 1.5, 0.9, 0.6, 0, -1, M.woodLight);
+  cabinet(at(5.05, 4.0, L2, N), M, 2.2, 0.6, 0, 2.3, M.white, 4, M.steel);   // white four-door wardrobe on the south wall, beside the door
+  frameArt(M.art2, 6.195, 2.9, L2 + 1.4, 0.9, 0.6, -1, 0, M.woodLight);
   // day-bed under the south slope
   { const F = at(0.8, 7.2, L2, N); F.box(M.woodLight, -1.0, 1.0, -0.42, 0.42, 0, 0.22); F.rbox(M.fabricWhite, -0.98, 0.98, -0.4, 0.4, 0.22, 0.38, 0.05); F.rbox(M.fabricRose, -0.95, -0.5, -0.3, 0.3, 0.36, 0.48, 0.05); F.rbox(M.fabricGreen, 0.1, 0.95, -0.38, 0.38, 0.37, 0.42, 0.03); }
   bookshelf(at(-0.24, 5.9, L2, E), M, 1.1, 0.95, 0.28, M.woodLight, 2, 3);
