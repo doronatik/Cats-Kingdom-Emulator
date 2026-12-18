@@ -282,6 +282,11 @@ export function buildHouse(B, M) {
   const f0 = L1 - SLAB, f1 = L2 - SLAB; // 2.85 .. 5.80
   const out1 = [[1.7, 0], [6.4, 0], [6.4, 4.4], [6.2, 4.4], [6.2, 6.3], [6.0, 6.3], [6.0, 9.7], [-1.0, 9.7], [-1.0, 6.2], [-0.6, 6.2], [-0.6, 4.2], [0, 4.2], [0, 2.7]];
   B.prism(out1, f0, L1, { top: M.parquet, bottom: M.ceiling, side: null }, [hole]);
+  // faces of the slab around the stair hole (the west one is the top riser of the return flight)
+  B.box(xStartL, 6.0, 4.5, 4.51, f0, L1, int);
+  B.box(xTopU, 6.0, 6.29, 6.3, f0, L1, int);
+  B.box(xTopU, xTopU + 0.01, SP, 6.3, f0, L1, int);
+  B.box(xStartL, xStartL + 0.01, 4.5, SP, f0, L1 - 0.2, int);
   B.floor(-1.0, xStartL, 0, 9.7, L1);
   B.floor(xStartL, 6.4, 0, 4.5, L1);
   B.floor(xStartL, xTopU, SP, 6.3, L1);
@@ -353,6 +358,10 @@ export function buildHouse(B, M) {
   const outA = [[1.7, 0], [6.4, 0], [6.4, 4.4], [6.2, 4.4], [6.2, 6.5], [2.3, 6.5], [2.3, 7.9], [-0.6, 7.9], [-0.6, 4.2], [0, 4.2], [0, 2.7]];
   const holeA = [[xG, 4.5], [6.0, 4.5], [6.0, 6.3], [xTopU, 6.3], [xTopU, SP], [xG, SP]];
   B.prism(outA, a0, L2, { top: M.parquet, bottom: M.ceiling, side: null }, [holeA]);
+  // faces of the slab around the stair hole
+  B.box(xG, 6.0, 4.5, 4.51, a0, L2, int);
+  B.box(xTopU, 3.36, 6.29, 6.3, a0, L2, int);
+  B.box(xTopU, xTopU + 0.01, SP, 6.3, a0, L2, int);
   B.floor(xStartL, xG, 4.5, SP, L2);
   B.floor(-0.6, xStartL, 0, 6.5, L2);
   B.floor(xStartL, 6.4, 0, 4.5, L2);
@@ -377,7 +386,7 @@ export function buildHouse(B, M) {
   // wall between the stair and the terrace (H = 1.80 under the roof) with the terrace door
   W([6.2, 6.4], [3.35, 6.4], 0.2, a0, U(6.5) - 0.02, E);
   W([2.55, 6.4], [2.3, 6.4], 0.2, a0, U(6.5) - 0.02, E);
-  B.doors.push({ x: 3.35, y: 6.4, z: L2 + 0.005, w: 0.79, h: 1.6, a0: Math.PI, swing: 1, style: 'glass', cx: 2.95, cy: 6.4 });
+  B.doors.push({ x: 3.35, y: 6.4, z: L2 + 0.005, w: 0.79, h: 1.6, a0: Math.PI, swing: -1, style: 'glass', cx: 2.95, cy: 6.4 }); // opens out to the terrace, clear of the stair head
   B.box(2.55, 3.35, 6.3, 6.5, L2 + 1.62, U(6.5) - 0.02, ext);
   // wall between the west attic and the terrace, continuing as a parapet
   B.panel([2.4, 6.5], [2.4, 7.9], 0.2, [[0, a0], [1.4, a0], [1.4, U(7.9)], [0, U(6.5)]], { plus: int, minus: ext, edge: ext });
@@ -432,7 +441,7 @@ export function buildHouse(B, M) {
   // its south wall, with the door on the right at the top of the stairs
   W([2.8, 4.4], [6.2, 4.4], 0.2, L2, U(4.5), I, [{ s0: 0.15, s1: 1.0, z0: L2, z1: L2 + 2.0, kind: 'door', swing: 1 }]);
   // guard at the open side of the stair hole
-  B.box(xG, xG + 0.1, 4.5, SP + 0.05, L2, L2 + 0.95, int);
+  B.box(xG, xG + 0.1, 4.5, SP + 0.05, a0, L2 + 0.95, int);
   B.collide(xG, xG + 0.1, 4.5, SP + 0.05, L2, L2 + 0.95, true);
   // wall that splits the west attic into a north and a south room
   W([-0.4, 4.4], [2.7, 4.4], 0.2, L2, U(4.5), I);
