@@ -21,7 +21,7 @@ export function fenceRun(B, M, a, b, zBase, zTop, opt = {}) {
   if (zTop > zBase + 0.1) {
     const n = Math.max(1, Math.round(len / 1.6));
     for (let i = 0; i <= n; i++) {
-      const t = i / n; B.obox(a[0] + dx * t, a[1] + dy * t, 0.06, 0.06, zBase + 0.05, zTop + 0.03, rot, M.alu);
+      const t = i / n; B.obox(a[0] + dx * t, a[1] + dy * t, 0.06, 0.06, zBase + 0.05, zTop + 0.03, rot, opt.post || M.alu);
     }
     const slat = opt.slat || M.deck;
     for (let z = zBase + 0.1; z < zTop - 0.04; z += 0.115) B.obox(cx, cy, len, 0.022, z, z + 0.09, rot, slat);
@@ -184,39 +184,36 @@ export function buildSite(B, M) {
     B.polyAuto(M.roof, [P(x0 - 0.2, yR, zR + 0.06), P(x1, yR, zR + 0.06), P(x1, y1 + 0.02, zE + 0.05), P(x0 - 0.2, y1 + 0.02, zE + 0.05)], nS);
     B.beam(M.roof, [x0 - 0.2, yR, zR + 0.08], [x1, yR, zR + 0.08], 0.2, 0.07);
   }
-  car(frame(B, -2.45, 8.15, ZB, 0), M, M.carPaint, 4.3);
-  // gas cylinders niche + wheeled bin by the street wall
-  { const wm = M.plaster;
-    const wl = (x0, x1, y0, y1, h = 0.55) => { B.box(x0, x1, y0, y1, ZB, h, wm); B.box(x0 - 0.02, x1 + 0.02, y0 - 0.02, y1 + 0.02, h, h + 0.04, M.coping); B.collide(x0, x1, y0, y1, -1, h, true); };
-    wl(-1.72, -1.6, -1.05, -0.05); wl(-2.6, -1.72, -0.17, -0.05);
-    // the two gas cylinders stand behind the car, at the south end of the covered parking
-    for (const x of [-0.21, -0.58]) { B.cyl(M.steel, x, 9.42, ZB, 0.25, 0.16, 16); B.cyl(M.steel, x, 9.42, 0.25, 0.33, 0.09, 12, 0.05); B.cyl(M.brass, x, 9.42, 0.33, 0.4, 0.03, 8); }
-    B.collide(-0.76, -0.03, 9.24, 9.6, -1, 0.4);
-    const F = frame(B, -2.15, -0.65, ZB, 0);
-    F.box(M.plasticGreen, -0.3, 0.3, -0.35, 0.35, 0.12, 1.0); F.box(M.plasticGreen, -0.33, 0.33, -0.38, 0.38, 1.0, 1.07);
-    F.cyl(M.black, -0.3, 0.3, 0.0, 0.2, 0.1, 10); F.cyl(M.black, 0.3, 0.3, 0, 0.2, 0.1, 10);
-    F.collide(-0.33, 0.33, -0.38, 0.38, 0, 1.07); }
+  // the two gas cylinders stand behind the car port's parking bay, at its south end
+  for (const x of [-0.21, -0.58]) { B.cyl(M.steel, x, 9.42, ZB, 0.25, 0.16, 16); B.cyl(M.steel, x, 9.42, 0.25, 0.33, 0.09, 12, 0.05); B.cyl(M.brass, x, 9.42, 0.33, 0.4, 0.03, 8); }
+  B.collide(-0.76, -0.03, 9.24, 9.6, -1, 0.4);
 
   // ------------------------------------------------------------ boundary walls + fence
   const fence = (a, b, zBase, zTop, opt) => fenceRun(B, M, a, b, zBase, zTop, opt);
-  fence(NW, NE, 1.4, 1.95);                    // north  [46.60]
-  fence(NE, SE, 1.4, 1.95);                    // east   [46.60]
-  fence(SE, [6.0, 9.7], 0.8, 1.75);            // south, garden side [46.00]
-  fence([0, 9.7], SW, 0.25, 1.35, { mat: M.plaster });   // south, parking side
-  fence(NW, ARC[7], 0.9, 1.5);                 // street walls [46.10]
-  fence(ARC[7], ARC[6], 0.9, 1.5);
-  fence(ARC[5], ARC[4], 0.9, 1.5);
-  fence(ARC[4], ARC[3], 0.9, 1.5);
+  // the fence on top of the walls is dark grey iron all round
+  const IR = { slat: M.ironGrey, post: M.ironGrey };
+  fence(NW, NE, 1.4, 1.95, IR);                // north  [46.60]
+  fence(NE, SE, 1.4, 1.95, IR);                // east   [46.60]
+  fence(SE, [6.0, 9.7], 0.8, 1.75, IR);        // south, garden side [46.00]
+  fence([0, 9.7], SW, 0.25, 1.35, { mat: M.plaster, ...IR });   // south, parking side
+  // street side: a wall 2 m high above the pavement, the iron fence above it
+  const SW0 = ZB + 2.0, SW1 = SW0 + 0.6;
+  fence(NW, ARC[7], SW0, SW1, IR);
+  fence(ARC[7], ARC[6], SW0, SW1, IR);
+  fence(ARC[5], ARC[4], SW0, SW1, IR);
+  fence(ARC[4], ARC[3], SW0, SW1, IR);
   fence([-4.1, 1.62], [-2.95, 1.62], 0.5, 0.5, { mat: M.plaster });
   // pedestrian gate ("sha'ar") between ARC[6] and ARC[5]
   { const a = ARC[6], b = ARC[5];
     const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), rot = Math.atan2(dy, dx), ux = dx / len, uy = dy / len;
-    for (const s of [0.0, len]) { const x = a[0] + ux * s, y = a[1] + uy * s; B.obox(x, y, 0.3, 0.3, -1, 1.25, rot, M.stone); B.obox(x, y, 0.36, 0.36, 1.25, 1.31, rot, M.coping); }
+    const gT = ZB + 2.0; // the gate is as high as the wall: a closed, dark grey iron leaf
+    for (const s of [0.0, len]) { const x = a[0] + ux * s, y = a[1] + uy * s; B.obox(x, y, 0.3, 0.3, -1, gT + 0.1, rot, M.stone); B.obox(x, y, 0.36, 0.36, gT + 0.1, gT + 0.16, rot, M.coping); }
     const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
-    B.obox(cx, cy, len - 0.3, 0.04, ZB + 0.06, ZB + 0.12, rot, M.iron);
-    B.obox(cx, cy, len - 0.3, 0.04, 1.02, 1.08, rot, M.iron);
-    for (let s = 0.22; s < len - 0.2; s += 0.11) B.cyl(M.iron, a[0] + ux * s, a[1] + uy * s, ZB + 0.1, 1.05, 0.009, 6);
-    B.collideO(cx, cy, len + 0.3, 0.3, -1.5, 1.4, rot, true);
+    B.obox(cx, cy, len - 0.3, 0.035, ZB + 0.04, gT, rot, M.ironGrey);
+    for (const z of [ZB + 0.04, gT - 0.07]) B.obox(cx, cy, len - 0.3, 0.06, z, z + 0.07, rot, M.ironGrey);
+    for (const s of [0.17, len / 2, len - 0.17]) B.obox(a[0] + ux * s, a[1] + uy * s, 0.05, 0.06, ZB + 0.04, gT, rot, M.ironGrey);
+    for (const sg of [-1, 1]) B.obox(cx + ux * 0.12 + uy * 0.05 * sg, cy + uy * 0.12 - ux * 0.05 * sg, 0.03, 0.05, ZB + 1.0, ZB + 1.16, rot, M.steel); // handle
+    B.collideO(cx, cy, len + 0.3, 0.3, -1.5, gT + 0.3, rot, true);
     // letter box + intercom on the post
     B.obox(a[0] + ux * 0.02 + uy * 0.2, a[1] + uy * 0.02 - ux * 0.2, 0.26, 0.1, 0.55, 0.9, rot, M.iron); }
   // sliding driveway gate along the street (two bays)
@@ -225,10 +222,11 @@ export function buildSite(B, M) {
       const a = pts[i], b = pts[i + 1];
       const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), rot = Math.atan2(dy, dx);
       const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
-      B.obox(a[0], a[1], 0.12, 0.12, -1, 1.0, rot, M.alu);
-      B.obox(cx, cy, len, 0.05, ZB + 0.05, ZB + 0.13, rot, M.alu);
-      B.obox(cx, cy, len, 0.05, 0.86, 0.94, rot, M.alu);
-      for (let z = ZB + 0.17; z < 0.84; z += 0.115) B.obox(cx, cy, len - 0.04, 0.02, z, z + 0.085, rot, M.alu);
+      // closed dark grey panels, like the pedestrian gate
+      B.obox(a[0], a[1], 0.12, 0.12, -1, 1.0, rot, M.ironGrey);
+      B.obox(cx, cy, len, 0.05, ZB + 0.05, ZB + 0.13, rot, M.ironGrey);
+      B.obox(cx, cy, len, 0.05, 0.86, 0.94, rot, M.ironGrey);
+      B.obox(cx, cy, len - 0.04, 0.025, ZB + 0.13, 0.86, rot, M.ironGrey);
       B.collideO(cx, cy, len + 0.1, 0.2, -1.5, 1.3, rot, true);
     }
     B.obox(SW[0], SW[1], 0.3, 0.3, -1, 1.1, 0, M.stone); }
@@ -281,7 +279,11 @@ export function buildSite(B, M) {
   streetLamp(-6.3, 26, -1, 0); streetLamp(-6.3, 52, -1, 0);
   for (const x of [-4.5, 22, 48]) streetLamp(x, RN1 + 0.5, 0, -1);
   for (const x of [9, 35]) streetLamp(x, RN0 - 0.5, 0, 1);
-  car(frame(B, -8.0, 16.5, -0.76, Math.PI / 2), M, M.carPaint2, 4.4);
+  // the family's grey Hyundai, parked at the kerb in front of the house
+  { const F = frame(B, -7.78, 0.4, -0.76, Math.PI / 2), len = 4.4;
+    car(F, M, M.carPaint2, len);
+    F.sphere(M.chrome, len / 2 - 0.03, 0, 0.6, 0.05, 0.25, 1.5, 0.85); F.sphere(M.chrome, -len / 2 + 0.03, 0, 0.84, 0.045, 0.25, 1.5, 0.85); }
+  car(frame(B, -8.0, 21.5, -0.76, Math.PI / 2), M, M.carPaint3, 4.4);
   car(frame(B, 21.0, RN1 - 1.25, -0.76, Math.PI), M, M.carPaint3, 4.25);
   // west of the street: nothing but a strawberry field, long low green rows running away from the road
   for (let x = -20.2; x > -110; x -= 1.5) B.box(x - 0.42, x + 0.42, -70, 120, -0.76, -0.56, M.leafSolid, { bottom: false });

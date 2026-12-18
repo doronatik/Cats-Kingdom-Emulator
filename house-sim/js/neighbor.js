@@ -236,7 +236,7 @@ export function buildNeighbor(B, M) {
     for (const x of [-6.2, -4.3, -2.35]) for (const y of [19.02, 21.5]) B.box(x - 0.05, x + 0.05, y - 0.05, y + 0.05, -0.7, zc(y) - 0.2, M.alu);
     for (const y of [19.02, 21.5]) B.box(-6.3, -2.25, y - 0.04, y + 0.04, zc(y) - 0.32, zc(y) - 0.2, M.alu);
   }
-  car(frame(B, -3.9, 20.3, zP, Math.PI), M, M.carPaint2, 4.3);
+  car(frame(B, -3.9, 20.3, zP, Math.PI), M, M.carPaint3, 4.3);
   car(frame(B, 1.5, 20.3, zP, Math.PI), M, M.carPaint, 4.1);
 
   // ------------------------------------------------------------------ the plot line, continued
