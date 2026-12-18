@@ -572,6 +572,7 @@ export function makeMaterials(renderer) {
   M.leafDark = leaf(122, 0x35592a);
   M.leafOlive = leaf(123, 0x76895c);
   M.leafLight = leaf(124, 0x7da23f);
+  M.leafRed = leaf(127, 0xa2402e);
   M.leafSolid = std({ map: T(noiseTex(128, 126, 0x3f6b2c, 0.5, 0.3, [8, 16, 32])), roughness: 0.8 }, { uvScale: 0.4 });
   M.field = std({ map: T(fieldTex(1024, 76)), roughness: 1 }, { uvScale: 26 });
   M.bark = std({ map: T(barkTex(256, 125)), roughness: 1 }, { ownUV: true });
