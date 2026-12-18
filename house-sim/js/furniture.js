@@ -1,7 +1,7 @@
 // Furniture and fittings for every room. Yaw convention for kit pieces: the front faces
 // north at yaw 0, east at PI/2, south at PI, west at -PI/2.
 import * as THREE from 'three';
-import { frame, chair, stool, table, sofa, armchair, bed, nightstand, tableLamp, floorLamp, cabinet, bookshelf, books, plant, cat } from './kit.js';
+import { frame, chair, stool, table, sofa, armchair, rockingChair, bed, nightstand, tableLamp, floorLamp, cabinet, bookshelf, books, plant, cat } from './kit.js';
 import { P } from './geo.js';
 import { L1, L2 } from './house.js';
 
@@ -56,7 +56,7 @@ export function buildFurniture(B, M) {
   // =========================================================== GROUND FLOOR
   // ---- living room
   sofa(at(4.4, 1.25, 0, S), M, 2.35, M.fabricGrey, [M.fabricMustard, M.fabricBlue]);
-  armchair(at(2.95, 2.0, 0, 2.4), M, M.fabricGreen);
+  rockingChair(at(2.75, 1.7, 0, 2.4), M, M.fabricGrey, M.oak);
   B.rug(M.rug1, 3.15, 5.65, 1.8, 3.65, 0.012);
   { // two round coffee tables: oak, and a smaller black one
     const F = at(4.2, 2.65, 0);
@@ -76,8 +76,8 @@ export function buildFurniture(B, M) {
     plant(F.sub(0.72, 0, 0.5), M, 0.35, 'small'); books(F, M, -0.85, -0.55, 0.0, 0.5, 0.18, 9); }
   tv(4.15, 4.385, 0.72, 1.3, 0, -1);
   // oak bookcases (2 m high) to the left of the sofa, against the north wall
-  bookshelf(at(2.2, 0.36, 0, S), M, 0.55, 2.0, 0.3, M.oak, 5, 11);
-  bookshelf(at(2.75, 0.36, 0, S), M, 0.55, 2.0, 0.3, M.oak, 5, 12);
+  bookshelf(at(2.2, 0.36, 0, S), M, 0.55, 2.0, 0.3, M.oak, 5, 11, M.black);
+  bookshelf(at(2.75, 0.36, 0, S), M, 0.55, 2.0, 0.3, M.oak, 5, 12, M.black);
   plant(at(5.92, 0.55), M, 1.7, 'tree');
   plant(at(5.75, 4.05), M, 1.1, 'snake');
   frameArt(M.art1, 6.195, 1.05, 1.55, 0.9, 0.65, -1, 0);
@@ -85,19 +85,15 @@ export function buildFurniture(B, M) {
   rod(3.04, 0.26, 6.0, 0.26, 2.4); curtain(3.05, 0.26, 3.12, 0.26, 0.6, 2.4); curtain(5.8, 0.26, 5.98, 0.26, 0.6, 2.4);
 
   // ---- dining corner by the diagonal window
-  { // round oak table with six turquoise chairs
+  { // round oak table with six turquoise chairs pushed in; the one the ginger cat sleeps on stands a little further out
     const F = at(1.4, 3.0, 0, N);
     F.cyl(M.oak, 0, 0, 0.71, 0.75, 0.6, 48);
     F.cyl(M.oak, 0, 0, 0.05, 0.71, 0.07, 16, 0.06); F.cyl(M.oak, 0, 0, 0, 0.05, 0.3, 28, 0.26);
     F.collide(-0.5, 0.5, -0.5, 0.5, 0, 0.75);
     for (let i = 0; i < 6; i++) {
-      const a = Math.PI / 6 + (i * Math.PI) / 3;
-      chair(F.sub(-Math.sin(a) * 0.8, Math.cos(a) * 0.8, 0, a), M, M.fabricTurquoise, M.oak);
-    }
-    F.cyl(M.whiteGloss, 0, 0, 0.75, 0.9, 0.05, 12, 0.07);
-    F.blob(M.leafLight, 0, 0, 1.03, 0.12); F.sphere(M.flowerPink, 0.05, 0.03, 1.12, 0.04); F.sphere(M.flowerRed, -0.06, -0.02, 1.1, 0.04); F.sphere(M.flowerYellow, 0, -0.07, 1.14, 0.035);
-    B.rug(M.rug3, 0.4, 2.4, 2.0, 4.0, 0.011); }
-  plant(at(0.55, 4.05), M, 1.5, 'tree');
+      const a = Math.PI / 6 + (i * Math.PI) / 3, r = i === 4 ? 0.8 : 0.62;
+      chair(F.sub(-Math.sin(a) * r, Math.cos(a) * r, 0, a), M, M.fabricTurquoise, M.oak);
+    } }
   frameArt(M.art3, 0.205, 3.4, 1.55, 0.5, 0.7, 1, 0, M.woodLight);
 
   // ---- entrance hall
@@ -108,41 +104,71 @@ export function buildFurniture(B, M) {
   B.box(0.21, 0.27, 6.47, 6.6, 1.15, 1.7, M.fabricMustard); B.box(0.21, 0.26, 6.7, 6.88, 1.05, 1.7, M.fabricDark);
 
   // ---- kitchen
-  { // east run (sink under the window) and south run (hob), L-shaped as in the plan
+  { // east run (sink under the window) and south run (gas hob in the south-east corner); cream stone tops.
+    // West end of the south run: tall oven unit in the corner, then the fridge.
     const base = M.cabinet, top = M.counter;
-    const Fe = at(5.5, 7.95, 0, W);
-    cabinet(Fe, M, 3.1, 0.6, 0.1, 0.86, base, 5, M.steel, { handleTop: false });
+    cabinet(at(5.5, 6.975, 0, W), M, 1.15, 0.6, 0.1, 0.86, base, 2, M.steel, { handleTop: false });
+    cabinet(at(5.5, 7.9, 0, W), M, 0.7, 0.6, 0.1, 0.66, base, 2, M.steel);
+    B.box(5.182, 5.2, 7.556, 8.244, 0.666, 0.854, base);
+    // dishwasher with a silver front, at the south end of the east run next to the corner
+    B.box(5.2, 5.8, 8.25, 9.5, 0.1, 0.86, base); B.collide(5.18, 5.8, 8.25, 9.5, 0, 0.86);
+    B.box(5.178, 5.2, 8.276, 8.884, 0.106, 0.854, M.steel); B.box(5.175, 5.178, 8.3, 8.86, 0.795, 0.84, M.blackGloss);
+    B.box(5.148, 5.162, 8.36, 8.8, 0.735, 0.75, M.chrome); for (const y of [8.38, 8.78]) B.box(5.16, 5.178, y - 0.008, y + 0.008, 0.735, 0.75, M.chrome);
     B.box(5.24, 5.78, 6.4, 9.5, 0, 0.1, M.black);
-    B.box(5.17, 5.8, 6.4, 9.5, 0.86, 0.9, top);
-    const Fs = at(3.6, 9.2, 0, N);
-    cabinet(Fs, M, 3.2, 0.6, 0.1, 0.86, base, 5, M.steel);
-    B.box(2.0, 5.2, 8.94, 9.48, 0, 0.1, M.black);
-    B.box(2.0, 5.2, 8.87, 9.5, 0.86, 0.9, top);
-    // sink + tap
-    B.box(5.27, 5.72, 7.95, 8.55, 0.88, 0.905, M.steel); B.box(5.3, 5.69, 7.98, 8.24, 0.9, 0.908, M.alu); B.box(5.3, 5.69, 8.27, 8.52, 0.9, 0.908, M.alu);
-    B.cyl(M.chrome, 5.73, 8.25, 0.9, 1.2, 0.014, 8); B.beam(M.chrome, [5.73, 8.25, 1.2], [5.52, 8.25, 1.15], 0.022, 0.022);
-    // oven + hob + hood
-    B.box(3.2, 3.8, 8.875, 8.9, 0.2, 0.8, M.blackGloss); B.box(3.25, 3.75, 8.86, 8.875, 0.72, 0.74, M.steel);
-    B.box(3.2, 3.8, 8.95, 9.42, 0.9, 0.908, M.blackGloss);
-    for (const [x, y] of [[3.36, 9.07], [3.64, 9.07], [3.36, 9.3], [3.64, 9.3]]) B.cyl(M.iron, x, y, 0.908, 0.915, 0.075, 16);
-    B.cyl(M.steel, 3.64, 9.3, 0.915, 1.03, 0.1, 18); B.cyl(M.black, 3.64, 9.3, 1.03, 1.045, 0.105, 18); B.box(3.72, 3.9, 9.29, 9.31, 0.99, 1.01, M.black);
-    B.box(3.15, 3.85, 9.0, 9.5, 1.6, 1.68, M.steel); B.box(3.35, 3.65, 9.2, 9.5, 1.68, 2.85, M.steel);
-    // wall cabinets
-    cabinet(at(2.55, 9.325, 0, N), M, 1.1, 0.35, 1.45, 2.25, base, 2, M.steel, { collide: false, handleTop: true });
-    cabinet(at(4.85, 9.325, 0, N), M, 1.9, 0.35, 1.45, 2.25, base, 4, M.steel, { collide: false, handleTop: true });
+    // counter with a cut-out for the sink
+    const sx0 = 5.28, sx1 = 5.72, sy0 = 7.58, sy1 = 8.22, sb = 0.7, syc = (sy0 + sy1) / 2;
+    B.box(5.17, 5.8, 6.4, sy0, 0.86, 0.9, top); B.box(5.17, 5.8, sy1, 9.5, 0.86, 0.9, top);
+    B.box(5.17, sx0, sy0, sy1, 0.86, 0.9, top); B.box(sx1, 5.8, sy0, sy1, 0.86, 0.9, top);
+    const Fs = at(3.925, 9.2, 0, N);
+    cabinet(Fs, M, 2.55, 0.6, 0.1, 0.86, base, 4, M.steel);
+    B.box(2.65, 5.2, 8.94, 9.48, 0, 0.1, M.black);
+    B.box(2.65, 5.2, 8.87, 9.5, 0.86, 0.9, top);
+    // sink: a recessed stainless bowl with a rim, a drain and a swan-neck mixer tap
+    B.box(sx0, sx1, sy0, sy1, sb - 0.012, sb, M.steel);
+    B.box(sx0, sx0 + 0.012, sy0, sy1, sb, 0.9, M.steel); B.box(sx1 - 0.012, sx1, sy0, sy1, sb, 0.9, M.steel);
+    B.box(sx0, sx1, sy0, sy0 + 0.012, sb, 0.9, M.steel); B.box(sx0, sx1, sy1 - 0.012, sy1, sb, 0.9, M.steel);
+    B.box(sx0 - 0.018, sx0 + 0.012, sy0 - 0.018, sy1 + 0.018, 0.9, 0.904, M.steel); B.box(sx1 - 0.012, sx1 + 0.018, sy0 - 0.018, sy1 + 0.018, 0.9, 0.904, M.steel);
+    B.box(sx0, sx1, sy0 - 0.018, sy0 + 0.012, 0.9, 0.904, M.steel); B.box(sx0, sx1, sy1 - 0.012, sy1 + 0.018, 0.9, 0.904, M.steel);
+    B.cyl(M.chrome, 5.5, syc, sb, sb + 0.004, 0.045, 20); B.cyl(M.black, 5.5, syc, sb + 0.004, sb + 0.006, 0.026, 14);
+    { const tx = 5.762, ty = syc;
+      B.cyl(M.chrome, tx, ty, 0.9, 0.94, 0.026, 16); B.cyl(M.chrome, tx, ty, 0.94, 1.2, 0.014, 12);
+      const arc = [[tx, 1.2], [tx - 0.025, 1.27], [tx - 0.08, 1.31], [tx - 0.15, 1.305], [tx - 0.2, 1.26], [tx - 0.215, 1.19]];
+      for (let i = 0; i < arc.length - 1; i++) B.beam(M.chrome, [arc[i][0], ty, arc[i][1]], [arc[i + 1][0], ty, arc[i + 1][1]], 0.026, 0.026);
+      B.beam(M.chrome, [tx, ty + 0.02, 0.95], [tx - 0.02, ty + 0.1, 0.985], 0.016, 0.016); }
+    B.cyl(M.whiteGloss, 5.755, 8.13, 0.904, 1.04, 0.022, 10); B.cyl(M.black, 5.755, 8.13, 1.04, 1.07, 0.008, 6);   // soap
+    // gas hob at the east end of the south run: steel plate, four burners with cast-iron pan supports, knobs in front
+    B.box(4.5, 5.1, 8.95, 9.43, 0.9, 0.908, M.steel);
+    for (const [x, y] of [[4.65, 9.07], [4.95, 9.07], [4.65, 9.31], [4.95, 9.31]]) {
+      B.cyl(M.black, x, y, 0.908, 0.922, 0.05, 16); B.cyl(M.brass, x, y, 0.922, 0.93, 0.032, 14);
+      B.box(x - 0.1, x + 0.1, y - 0.006, y + 0.006, 0.936, 0.948, M.iron); B.box(x - 0.006, x + 0.006, y - 0.1, y + 0.1, 0.936, 0.948, M.iron);
+      for (const [dx, dy] of [[-0.1, 0], [0.1, 0], [0, -0.1], [0, 0.1]]) B.box(x + dx - 0.006, x + dx + 0.006, y + dy - 0.006, y + dy + 0.006, 0.908, 0.94, M.iron);
+    }
+    for (let i = 0; i < 4; i++) B.cyl(M.black, 4.665 + i * 0.09, 8.975, 0.908, 0.93, 0.016, 10);
+    B.cyl(M.steel, 4.95, 9.31, 0.948, 1.06, 0.1, 18); B.cyl(M.black, 4.95, 9.31, 1.06, 1.075, 0.105, 18); B.box(4.75, 4.86, 9.3, 9.32, 1.02, 1.04, M.black);
+    // tall oven unit: cupboard below, built-in oven, and the microwave behind a lift-up door that reaches the top of the wall cabinets
+    { const F = at(1.61, 9.2, 0, N);
+      F.box(base, -0.3, 0.3, -0.3, 0.3, 0.1, 2.25); F.box(M.black, -0.28, 0.28, -0.26, 0.28, 0, 0.1);
+      F.box(base, -0.294, 0.294, -0.318, -0.3, 0.106, 0.674); F.box(M.steel, -0.1, 0.1, -0.335, -0.318, 0.622, 0.634);
+      F.box(M.blackGloss, -0.294, 0.294, -0.32, -0.3, 0.7, 1.3); F.box(M.steel, -0.294, 0.294, -0.323, -0.32, 1.215, 1.295);
+      F.box(M.black, -0.07, 0.07, -0.325, -0.323, 1.235, 1.275); for (const x of [-0.2, 0.2]) F.cyl(M.steel, x, -0.33, 1.243, 1.267, 0.02, 12);
+      for (const x of [-0.22, 0.22]) F.box(M.steel, x - 0.008, x + 0.008, -0.35, -0.32, 1.15, 1.166); F.box(M.steel, -0.24, 0.24, -0.362, -0.346, 1.15, 1.166);
+      F.box(base, -0.294, 0.294, -0.318, -0.3, 1.32, 2.244); F.box(M.steel, -0.12, 0.12, -0.335, -0.318, 1.352, 1.364);
+      F.collide(-0.3, 0.3, -0.32, 0.3, 0, 2.25); }
+    // wall cabinets (none over the gas hob; no extractor hood)
+    cabinet(at(3.5, 9.325, 0, N), M, 1.7, 0.35, 1.45, 2.25, base, 3, M.steel, { collide: false, handleTop: true });
     cabinet(at(5.625, 6.95, 0, W), M, 1.1, 0.35, 1.45, 2.25, base, 2, M.steel, { collide: false, handleTop: true });
+    cabinet(at(2.3, 9.2, 0, N), M, 0.7, 0.6, 1.93, 2.25, base, 2, M.steel, { collide: false, handleTop: true });
     // backsplash
     B.box(2.0, 5.8, 9.488, 9.5, 0.9, 1.45, M.wallTile); B.box(5.788, 5.8, 6.4, 9.5, 0.9, 1.05, M.wallTile); B.box(5.788, 5.8, 6.4, 7.75, 1.05, 1.45, M.wallTile);
-    // fridge
-    const Ff = at(1.66, 9.15, 0, N);
+    // fridge, between the oven unit and the counter
+    const Ff = at(2.3, 9.15, 0, N);
     Ff.rbox(M.steel, -0.35, 0.35, -0.33, 0.33, 0.02, 1.88, 0.02); Ff.box(M.alu, -0.35, 0.35, -0.335, -0.33, 0.7, 0.71);
     Ff.box(M.chrome, 0.26, 0.28, -0.37, -0.335, 0.85, 1.5); Ff.box(M.chrome, 0.26, 0.28, -0.37, -0.335, 0.3, 0.6); Ff.collide(-0.36, 0.36, -0.35, 0.35, 0, 1.9);
     // small things on the counter
     B.cyl(M.steel, 5.5, 6.75, 0.9, 1.12, 0.07, 14, 0.06); B.box(5.42, 5.44, 6.72, 6.78, 0.98, 1.1, M.black);
-    B.box(4.45, 4.95, 9.1, 9.45, 0.9, 1.18, M.steel); B.box(4.47, 4.8, 9.095, 9.1, 0.93, 1.15, M.blackGloss);
-    B.cyl(M.woodLight, 2.4, 9.25, 0.9, 0.96, 0.15, 18, 0.11);
-    for (const [x, y, m] of [[2.36, 9.22, M.lemon], [2.45, 9.29, M.flowerRed], [2.42, 9.2, M.flowerYellow], [2.33, 9.3, M.leafLight]]) at(x, y, 1.0).sphere(m, 0, 0, 0, 0.04);
-    plant(at(5.62, 7.4, 0.9), M, 0.3, 'small'); plant(at(5.62, 9.1, 0.9), M, 0.34, 'small');
+    B.cyl(M.woodLight, 3.1, 9.25, 0.9, 0.96, 0.15, 18, 0.11);
+    for (const [x, y, m] of [[3.06, 9.22, M.lemon], [3.15, 9.29, M.flowerRed], [3.12, 9.2, M.flowerYellow], [3.03, 9.3, M.leafLight]]) at(x, y, 1.0).sphere(m, 0, 0, 0, 0.04);
+    plant(at(5.62, 7.25, 0.9), M, 0.3, 'small'); plant(at(5.62, 9.1, 0.9), M, 0.34, 'small');
   }
   // ---- pantry under the stairs: shelves on the east wall under the landing, crates under the first flight
   { const sh = M.woodLight;
@@ -227,19 +253,19 @@ export function buildFurniture(B, M) {
   frameArt(M.art3, 0.45, 6.195, L1 + 1.55, 0.3, 0.45, 0, -1, M.woodLight);
 
   // ---- bedroom (south-west)
-  bed(at(0.25, 9.0, L1, W), M, 0.9, 2.0, M.fabricBlue, M.woodLight);
-  { const F = at(-0.48, 7.65, L1, W);           // desk under the two west windows
+  bed(at(-0.24, 8.38, L1, N), M, 0.9, 2.0, M.fabricBlue, M.woodLight);   // along the window wall, head to the south
+  { const F = at(-0.1, 6.7, L1, N);             // desk on the north wall
     F.box(M.woodLight, -0.65, 0.65, -0.28, 0.28, 0.72, 0.75);
     for (const [x, y] of [[-0.6, -0.24], [0.6, -0.24], [-0.6, 0.24], [0.6, 0.24]]) F.box(M.woodLight, x - 0.02, x + 0.02, y - 0.02, y + 0.02, 0, 0.72);
     F.box(M.black, -0.18, 0.18, -0.1, 0.12, 0.75, 0.765); F.beam(M.black, [-0.18, 0.12, 0.76], [-0.18, 0.2, 0.98], 0.01, 0.01); F.box(M.screenOn, -0.18, 0.18, 0.14, 0.15, 0.78, 1.0);
     books(F, M, 0.25, 0.6, 0.12, 0.75, 0.16, 4); tableLamp(F.sub(-0.5, 0.1, 0.75), M);
     F.collide(-0.65, 0.65, -0.28, 0.28, 0, 0.75); }
-  chair(at(0.05, 7.65, L1, W), M, M.fabricMustard, M.woodLight);
+  chair(at(-0.1, 7.23, L1, N), M, M.fabricMustard, M.woodLight);
   cabinet(at(1.98, 8.5, L1, W), M, 1.8, 0.6, 0, 2.3, M.white, 4, M.steel);
-  bookshelf(at(-0.05, 6.56, L1, S), M, 1.3, 1.5, 0.28, M.white, 4, 5);
-  B.rug(M.rug2, 0.2, 1.6, 7.0, 8.4, L1 + 0.012);
-  { const F = at(0.95, 6.8, L1); F.sphere(M.fabricMustard, 0, 0, 0.2, 0.36, 1, 1, 0.65); F.sphere(M.fabricMustard, 0, 0.1, 0.4, 0.26, 1, 0.8, 0.7); F.collide(-0.3, 0.3, -0.3, 0.3, 0, 0.5); }
-  frameArt(M.art2, 0.4, 9.495, L1 + 1.6, 0.7, 0.5, 0, -1, M.white);
+  bookshelf(at(1.0, 9.36, L1, N), M, 1.3, 1.5, 0.28, M.white, 4, 5);
+  B.rug(M.rug2, 0.35, 1.6, 7.3, 8.8, L1 + 0.012);
+  { const F = at(0.7, 8.75, L1); F.sphere(M.fabricMustard, 0, 0, 0.2, 0.36, 1, 1, 0.65); F.sphere(M.fabricMustard, 0, 0.1, 0.4, 0.26, 1, 0.8, 0.7); F.collide(-0.3, 0.3, -0.3, 0.3, 0, 0.5); }
+  frameArt(M.art2, -0.24, 9.495, L1 + 1.6, 0.7, 0.5, 0, -1, M.white);
   rod(-0.76, 7.1, -0.76, 9.1, L1 + 2.45); curtain(-0.76, 7.12, -0.76, 7.38, L1 + 0.6, L1 + 2.45, M.curtain); curtain(-0.76, 8.87, -0.76, 9.08, L1 + 0.6, L1 + 2.45, M.curtain);
 
   // ---- mamad (protected room) used as a study / guest room

@@ -505,7 +505,7 @@ export function makeMaterials(renderer) {
   M.whiteGloss = std({ color: 0xfbfbfb, roughness: 0.12, metalness: 0.0 });
   M.cabinet = std({ color: 0xe9e6df, roughness: 0.45 });
   M.cabinetDark = std({ color: 0x39424a, roughness: 0.5 });
-  M.counter = std({ map: T(noiseTex(256, 81, 0x2e2f33, 0.35, 0.5, [64, 128])), roughness: 0.18, metalness: 0.1 }, { uvScale: 0.6 });
+  M.counter = std({ map: T(noiseTex(256, 81, 0xe9dfc9, 0.1, 0.14, [64, 128])), roughness: 0.28 }, { uvScale: 0.6 });   // cream stone
   M.marble = std({ map: T(noiseTex(512, 82, 0xeeeae4, 0.16, 0.03, [3, 6, 12, 24])), roughness: 0.15 }, { uvScale: 1.5 });
   M.steel = std({ color: 0xc9ccd0, roughness: 0.28, metalness: 0.9 });
   M.chrome = std({ color: 0xe8eaec, roughness: 0.08, metalness: 1 });

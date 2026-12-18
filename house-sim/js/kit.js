@@ -179,6 +179,25 @@ export function armchair(F, M, fab = M.fabricGreen) {
   F.collide(-0.4, 0.4, -0.4, 0.4, 0, 0.85);
 }
 
+// rocking armchair: thin bent-oak side frames on curved runners, grey seat and back cushions
+export function rockingChair(F, M, fab = M.fabricGrey, wood = M.oak) {
+  const rz = (y) => 0.02 + 0.11 * ((y - 0.04) / 0.46) ** 2;
+  for (const x of [-0.31, 0.31]) {
+    const ys = [-0.44, -0.3, -0.16, -0.02, 0.12, 0.26, 0.4, 0.52];
+    for (let i = 0; i < ys.length - 1; i++) F.beam(wood, [x, ys[i], rz(ys[i])], [x, ys[i + 1], rz(ys[i + 1])], 0.034, 0.03);
+    F.beam(wood, [x, -0.3, rz(-0.3)], [x, -0.37, 0.57], 0.034, 0.034);          // front upright
+    F.beam(wood, [x, 0.36, rz(0.36)], [x, 0.3, 0.6], 0.034, 0.034);             // rear upright
+    F.beam(wood, [x, -0.42, 0.565], [x, 0.33, 0.61], 0.05, 0.022);              // arm
+    F.beam(wood, [x, -0.34, 0.33], [x, 0.31, 0.27], 0.03, 0.03);                // seat rail
+    F.beam(wood, [x * 0.8, 0.2, 0.3], [x * 0.8, 0.55, 1.02], 0.03, 0.03);       // back stile
+  }
+  for (const [y, z] of [[-0.33, 0.33], [0.3, 0.27], [0.36, rz(0.36) + 0.02]]) F.box(wood, -0.31, 0.31, y - 0.015, y + 0.015, z - 0.015, z + 0.015);
+  F.beam(fab, [0, -0.37, 0.4], [0, 0.22, 0.345], 0.54, 0.085);                  // seat cushion
+  F.beam(fab, [0, 0.16, 0.36], [0, 0.5, 1.0], 0.54, 0.085);                     // back cushion
+  F.beam(fab, [0, 0.4, 0.86], [0, 0.48, 1.02], 0.44, 0.07);                     // head pillow
+  F.collide(-0.33, 0.33, -0.4, 0.46, 0, 0.9);
+}
+
 // bed with its head at local +y
 export function bed(F, M, w, len = 2.0, cover = M.fabricBlue, frameMat = M.woodLight) {
   F.box(frameMat, -w / 2 - 0.03, w / 2 + 0.03, -len / 2, len / 2 + 0.03, 0.12, 0.3);
@@ -245,7 +264,12 @@ export function books(F, M, x0, x1, y, z, depth = 0.16, seed = 1) {
   }
 }
 
-export function bookshelf(F, M, w, h, d = 0.3, mat = M.woodLight, shelves = 4, seed = 1) {
+export function bookshelf(F, M, w, h, d = 0.3, mat = M.woodLight, shelves = 4, seed = 1, metal = null) {
+  if (metal) { // black metal fittings: front uprights, top and bottom rails, a bracket under each shelf end
+    for (const x0 of [-w / 2 - 0.003, w / 2 - 0.019]) F.box(metal, x0, x0 + 0.022, -d / 2 - 0.006, -d / 2 + 0.014, 0, h + 0.003);
+    F.box(metal, -w / 2, w / 2, -d / 2 - 0.006, -d / 2 + 0.014, h - 0.019, h + 0.003); F.box(metal, -w / 2, w / 2, -d / 2 - 0.006, -d / 2 + 0.014, 0, 0.038);
+    for (let i = 1; i < shelves; i++) { const z = 0.04 + (i * (h - 0.07)) / shelves; for (const x0 of [-w / 2 + 0.019, w / 2 - 0.064]) F.box(metal, x0, x0 + 0.045, -d / 2 - 0.005, -d / 2 + 0.003, z - 0.035, z + 0.026); }
+  }
   F.box(mat, -w / 2, -w / 2 + 0.025, -d / 2, d / 2, 0, h);
   F.box(mat, w / 2 - 0.025, w / 2, -d / 2, d / 2, 0, h);
   F.box(mat, -w / 2, w / 2, d / 2 - 0.012, d / 2, 0, h);
