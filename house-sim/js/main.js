@@ -68,7 +68,7 @@ const TOD = [
   { name: 'לילה', az: -40, el: 38, sun: 0x9fb4e0, si: 0.22, hemi: 0.14, env: 0.05, sky: 0.03, exp: 0.95, lamp: 1.9, turb: 2, ray: 0.2, night: true },
 ];
 // glossy things that should mirror the sky strongly even though the ambient share of it is kept low
-const SHINY = [[M.glass, 1.6], [M.carPaint, 2.2], [M.carPaint2, 1.6], [M.carGlass, 4], [M.water, 4], [M.solar, 3]];
+const SHINY = [[M.glass, 1.6], [M.carPaint, 0.9], [M.carPaint2, 0.9], [M.carGlass, 4], [M.water, 4], [M.solar, 3]];
 let tod = 0;
 const lampPool = [];
 for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffdfb8, 0, 9.5, 1.7); scene.add(l); lampPool.push(l); }
@@ -377,7 +377,7 @@ function tick() {
 
   // eye adaptation: brighter exposure indoors
   const inside = player.x > -1 && player.x < 6.4 && player.y > 0 && player.y < 9.7 && !(player.feet > L2 - 0.6 && player.x > 2.4 && player.y > 6.4) && !(player.feet < 1 && player.x < 0);
-  const want = TOD[tod].exp * (inside ? (TOD[tod].night ? 1.0 : 1.5) : 1);
+  const want = TOD[tod].exp * (inside ? (TOD[tod].night ? 1.0 : 1.4) : 1);
   expNow += (want - expNow) * Math.min(1, dt * 2.2);
   renderer.toneMappingExposure = expNow;
   for (const o of mirrors) {

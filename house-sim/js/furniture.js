@@ -202,7 +202,7 @@ export function buildFurniture(B, M) {
   B.box(2.05, 2.7, 0.83, 2.1, L1 + 0.86, L1 + 0.9, M.woodLight);
   B.box(2.4, 2.7, 0.83, 2.1, L1 + 1.5, L1 + 1.53, M.woodLight);
   for (const [y, m, h] of [[1.0, M.fabricBlue, 0.25], [1.25, M.flowerYellow, 0.2], [1.48, M.whiteGloss, 0.28], [1.85, M.flowerPink, 0.18]]) B.box(2.48, 2.64, y - 0.07, y + 0.07, L1 + 1.53, L1 + 1.53 + h, m);
-  { const F = at(1.6, 0.72, L1); F.cyl(M.woodLight, 0, 0, 0, 0.5, 0.2, 14, 0.23); F.sphere(M.fabricWhite, 0.03, 0, 0.5, 0.18, 1, 1, 0.5); F.sphere(M.fabricBlue, -0.08, 0.05, 0.53, 0.1, 1, 1, 0.6); F.collide(-0.2, 0.2, -0.2, 0.2, 0, 0.5); }
+  { const F = at(2.4, 1.9, L1 + 0.9); F.cyl(M.woodLight, 0, 0, 0, 0.5, 0.2, 14, 0.23); F.sphere(M.fabricWhite, 0.03, 0, 0.5, 0.18, 1, 1, 0.5); F.sphere(M.fabricBlue, -0.08, 0.05, 0.53, 0.1, 1, 1, 0.6); }
   B.box(2.25, 2.6, 0.92, 1.2, L1 + 0.9, L1 + 1.0, M.fabricWhite);
 
   // ---- hall + computer corner ("pinat machshev")

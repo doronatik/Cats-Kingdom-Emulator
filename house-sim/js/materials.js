@@ -464,8 +464,8 @@ export function makeMaterials(renderer) {
   M.flowerPurple = std({ color: 0x8e5fc2, roughness: 0.8 });
   M.lemon = std({ color: 0xf3d73a, roughness: 0.6 });
 
-  M.carPaint = new THREE.MeshPhysicalMaterial({ color: 0x8b1e24, roughness: 0.32, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.08 });
-  M.carPaint2 = new THREE.MeshPhysicalMaterial({ color: 0xc8ccd0, roughness: 0.3, metalness: 0.7, clearcoat: 1, clearcoatRoughness: 0.08 });
+  M.carPaint = std({ color: 0x7c141b, roughness: 0.28, metalness: 0.35 });
+  M.carPaint2 = std({ color: 0xaeb4ba, roughness: 0.3, metalness: 0.5 });
   M.carGlass = std({ color: 0x10161b, roughness: 0.05, metalness: 0.6 });
   M.tailLight = std({ color: 0x7a0d10, emissive: 0x400000, roughness: 0.3 });
   M.headLight = std({ color: 0xf4f6f8, emissive: 0x555555, roughness: 0.1 });
