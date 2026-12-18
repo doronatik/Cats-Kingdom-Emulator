@@ -305,7 +305,7 @@ function drawMap() {
 function whereAmI() {
   const z = player.feet;
   for (const r of B.rooms) if (player.x >= r.x0 && player.x <= r.x1 && player.y >= r.y0 && player.y <= r.y1 && z >= r.z0 && z <= r.z1) return r.name;
-  if (z > L2 - 0.6 && player.x > 2.4 && player.y > 6.4) return 'מרפסת גג';
+  if (z > L2 - 0.6 && player.x > 2.4 && player.y > 6.4) return 'מרפסת חתולים';
   if (z > 2) return '';
   if (player.x < 0.2 && player.y > 6.6) return 'חניה מקורה';
   if (player.x < 0 && player.y > 2.9 && player.x > -1.5 && player.y < 6.6) return 'כניסה לבית';
