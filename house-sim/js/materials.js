@@ -478,6 +478,8 @@ export function makeMaterials(renderer) {
   M.woodDark = std({ map: T(w.col), roughness: 0.55 }, { uvScale: 1.2 });
   w = woodPlanks(512, 3, 0xd3b48c, 34, { joints: 1 });
   M.woodLight = std({ map: T(w.col), roughness: 0.55 }, { uvScale: 1.2 });
+  w = woodPlanks(512, 4, 0xf1eee6, 36, { joints: 1 });
+  M.woodWhite = std({ map: T(w.col), bumpMap: T(w.bump, false), bumpScale: 0.25, roughness: 0.7 }, { uvScale: 1.2 });
   w = woodPlanks(512, 5, 0x7a5233, 35, { joints: 1 });
   M.deck = std({ map: T(w.col), bumpMap: T(w.bump, false), bumpScale: 0.6, roughness: 0.75 }, { uvScale: 0.7 });
 

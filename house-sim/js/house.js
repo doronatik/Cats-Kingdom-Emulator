@@ -194,9 +194,8 @@ export function buildHouse(B, M) {
     { s0: 3.49, s1: 4.01, z0: 0.95, z1: 2.25, kind: 'window' },
   ]);
   W([6.3, 0.2], [6.3, 4.4], 0.2, g0, g1, E, [{ s0: 1.8, s1: 3.6, z0: 0, z1: 2.3, kind: 'slider' }]);
-  // stair wall: one piece for all floors, with the two tall narrow windows over the landings
+  // stair wall: one piece for all floors, with the tall narrow window of the flight to the attic
   W([6.1, 4.4], [6.1, 6.3], 0.2, g0, 7.0, { ...E, capA: int }, [
-    { s0: 1.0, s1: 1.5, z0: 2.05, z1: 4.15, kind: 'window', panes: 1, bars: 6 },
     { s0: 1.0, s1: 1.5, z0: 5.05, z1: 6.9, kind: 'window', panes: 1, bars: 6 },
   ]);
   W([5.9, 6.3], [5.9, 9.7], 0.2, g0, g1, { ...E, capA: int }, [{ s0: 1.45, s1: 2.45, z0: 1.05, z1: 2.35, kind: 'window' }]);
@@ -231,23 +230,33 @@ export function buildHouse(B, M) {
   B.floor(XL, 6.05, 4.45, 6.35, hLand1 + 0.035);
   // return flight (south half, rising west)
   flight(B, M, XL, -1, 5.5, 6.3, hLand1, 8, r1, TR);
-  // kitchen side: full wall, with the storage under the return flight closed at its west end
-  B.panel([xTopU, 6.35], [5.8, 6.35], 0.1, [[0, 0], [5.8 - xTopU, 0], [5.8 - xTopU, g1], [0, g1]], I);
-  B.collide(xTopU, 5.8, 6.3, 6.4, 0, g1, true);
-  B.box(xTopU, xTopU + 0.1, 5.5, 6.3, 0, g1, int);
-  B.collide(xTopU, xTopU + 0.1, 5.45, 6.4, 0, g1, true);
+  // kitchen side: the space under the return flight is open to the kitchen; the wall only closes
+  // the flight above its soffit line and the solid landing
+  {
+    const PI = { plus: int, minus: int, edge: int };
+    const sX = XL - xTopU; // 1.89
+    const soff = (x) => hLand1 - 0.2 + ((XL - x) / TR) * r1;
+    B.panel([xTopU, 6.35], [5.8, 6.35], 0.1, [[0, soff(xTopU)], [sX, soff(XL)], [sX, 0], [5.8 - xTopU, 0], [5.8 - xTopU, g1], [0, g1]], PI);
+    B.collide(XL, 5.8, 6.3, 6.4, 0, g1, true);
+    for (let i = 0; i < 7; i++) {
+      const xb = XL - i * TR;
+      B.collide(xb - TR, xb, 6.3, 6.4, Math.max(soff(xb), 1.6), g1, true);
+    }
+    // too low to stand under the first treads next to the landing (a cupboard stands there)
+    B.collide(4.5, XL, SP, 6.3, 0, 1.5, true);
+  }
   // living-room side: wall that rises with the first flight, full height beside the landing
   {
     const sL = XL - xStartL; // 2.16
     const gA = r1 + 0.95, gB = hLand1 + 0.95, hW = 1.7;
     const sK = ((hW - gA) / (gB - gA)) * sL;
-    B.panel([xStartL, 4.45], [6.0, 4.45], 0.1, [[0, 0], [6.0 - xStartL, 0], [6.0 - xStartL, g1], [sL, g1], [sL, gB], [sK, hW], [0, hW]], I);
+    B.panel([xStartL, 4.45], [6.0, 4.45], 0.1, [[0, 0], [6.0 - xStartL, 0], [6.0 - xStartL, g1], [sL, g1], [sL, gB], [sK, hW], [0, hW]], { plus: int, minus: int, edge: int });
     B.collide(xStartL, 6.0, 4.4, 4.5, 0, g1, true);
   }
   // spine wall between the flights, from the ground to the guard of the attic flight
   const xG = 3.9; // the attic landing covers the north flight up to here
   const gG = L2 + 0.95 - ((xG - xTopU) / (XL - xTopU)) * (L2 - hLand2);
-  B.panel([xStartL, SP], [XL, SP], 0.1, [[0, 0], [XL - xStartL, 0], [XL - xStartL, hLand2 + 0.95], [xG - xStartL, gG], [xG - xStartL, L2 + 0.95], [xTopU - xStartL, L2 + 0.95], [xTopU - xStartL, L2 - SLAB], [0, L2 - SLAB]], I);
+  B.panel([xStartL, SP], [XL, SP], 0.1, [[0, 0], [XL - xStartL, 0], [XL - xStartL, hLand2 + 0.95], [xG - xStartL, gG], [xG - xStartL, L2 + 0.95], [xTopU - xStartL, L2 + 0.95], [xTopU - xStartL, L2 - SLAB], [0, L2 - SLAB]], { plus: int, minus: int, edge: int });
   B.collide(xStartL, xTopU, SP - 0.05, SP + 0.05, 0, L2 - SLAB, true);
   B.collide(xTopU, xG, SP - 0.05, SP + 0.05, 0, L2 + 0.95, true);
   for (let i = 0; i < 7; i++) {
@@ -459,7 +468,7 @@ export function buildHouse(B, M) {
     for (const t of tris) {
       const pts = t.map((i) => contour[i]);
       B.polyAuto(M.roof, pts.map((p) => P(p.x, p.y, roofTop(p.y))), n);
-      B.polyAuto(M.woodLight, pts.map((p) => P(p.x, p.y, roofTop(p.y) - 0.2)), nb);
+      B.polyAuto(M.wood, pts.map((p) => P(p.x, p.y, roofTop(p.y) - 0.2)), nb);
     }
     // fascia
     for (let i = 0; i < contour.length; i++) {
@@ -476,14 +485,65 @@ export function buildHouse(B, M) {
   roofPart(sPoly, 1);
   // ridge cap
   B.beam(M.roof, [-1.1, RIDGE_Y, 9.2], [6.9, RIDGE_Y, 9.2], 0.24, 0.1);
-  // exposed rafters under the roof
+  // The timber ceiling is painted white inside the attic rooms and left brown elsewhere
+  // (landing, stair, eaves). Room outlines run along the wall centre lines.
+  const whiteRooms = [
+    [[0.1, 2.75], [1.75, 0.1], [2.75, 0.1], [2.75, 4.4], [0.1, 4.4]], // north-west room
+    [[2.75, 0.1], [6.3, 0.1], [6.3, 4.4], [2.75, 4.4]], // bedroom
+    [[-0.5, 4.4], [2.7, 4.4], [2.7, 5.3], [2.42, 6.4], [2.4, 6.5], [2.4, 7.8], [-0.5, 7.8]], // south room
+  ];
+  const inPoly = (poly, x, y) => {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  };
+  const isWhite = (x, y) => whiteRooms.some((p) => inPoly(p, x, y));
+  {
+    const clipY = (poly, yLim, keepBelow) => { // Sutherland-Hodgman against y = yLim
+      const out = [];
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i], b = poly[(i + 1) % poly.length];
+        const ia = keepBelow ? a[1] <= yLim : a[1] >= yLim, ib = keepBelow ? b[1] <= yLim : b[1] >= yLim;
+        if (ia) out.push(a);
+        if (ia !== ib) { const t = (yLim - a[1]) / (b[1] - a[1]); out.push([a[0] + (b[0] - a[0]) * t, yLim]); }
+      }
+      return out;
+    };
+    for (const room of whiteRooms) for (const nSign of [-1, 1]) {
+      const part = clipY(room, RIDGE_Y, nSign < 0);
+      if (part.length < 3) continue;
+      const contour = part.map((p) => new THREE.Vector2(p[0], p[1]));
+      if (THREE.ShapeUtils.isClockWise(contour)) contour.reverse();
+      const nb = new THREE.Vector3(0, -1, -nSign * 0.52).normalize();
+      for (const t of THREE.ShapeUtils.triangulateShape(contour, [])) {
+        B.polyAuto(M.woodWhite, t.map((i) => P(contour[i].x, contour[i].y, roofTop(contour[i].y) - 0.215)), nb);
+      }
+    }
+  }
+  // exposed rafters under the roof, cut where they pass from a white room to brown timber
+  const rafter = (x, ya, yb) => {
+    const n = Math.max(1, Math.round(Math.abs(yb - ya) / 0.02)), dy = (yb - ya) / n;
+    let s = 0, w = isWhite(x, ya + dy / 2);
+    for (let i = 1; i <= n; i++) {
+      const wi = i < n ? isWhite(x, ya + (i + 0.5) * dy) : !w;
+      if (wi === w) continue;
+      const y0 = ya + s * dy, y1 = ya + i * dy;
+      B.beam(w ? M.woodWhite : M.woodDark, [x, y0, roofTop(y0) - 0.27], [x, y1, roofTop(y1) - 0.27], 0.07, 0.14);
+      s = i; w = wi;
+    }
+  };
   for (let x = -0.9; x < 6.9; x += 0.8) {
     const yN = x < -0.5 ? 3.7 : x < 1.42 ? 2.55 - (x + 0.5) * (3.05 / 1.92) : -0.5;
     const yS = x < 2.4 ? 8.4 : 6.62;
-    B.beam(M.wood, [x, yN, roofTop(yN) - 0.27], [x, RIDGE_Y, roofTop(RIDGE_Y) - 0.27], 0.07, 0.14);
-    B.beam(M.wood, [x, RIDGE_Y, roofTop(RIDGE_Y) - 0.27], [x, yS, roofTop(yS) - 0.27], 0.07, 0.14);
+    rafter(x, yN, RIDGE_Y);
+    rafter(x, RIDGE_Y, yS);
   }
-  B.beam(M.wood, [-1.1, RIDGE_Y, 8.82], [6.9, RIDGE_Y, 8.82], 0.1, 0.2);
+  B.beam(M.woodDark, [-1.1, RIDGE_Y, 8.82], [0.1, RIDGE_Y, 8.82], 0.1, 0.2);
+  B.beam(M.woodWhite, [0.1, RIDGE_Y, 8.82], [6.3, RIDGE_Y, 8.82], 0.1, 0.2);
+  B.beam(M.woodDark, [6.3, RIDGE_Y, 8.82], [6.9, RIDGE_Y, 8.82], 0.1, 0.2);
   // solar collectors on the south slope + pipes
   for (const x of [4.0, 5.15]) {
     const g = new THREE.BoxGeometry(1.0, 0.07, 1.9);

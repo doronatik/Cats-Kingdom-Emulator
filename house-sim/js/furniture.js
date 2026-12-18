@@ -142,6 +142,11 @@ export function buildFurniture(B, M) {
     Fi.cyl(M.whiteGloss, 0.5, 0, 0.93, 1.0, 0.13, 18, 0.09); Fi.box(M.woodLight, -0.6, -0.2, -0.15, 0.15, 0.93, 0.95);
     for (const x of [-0.45, 0.45]) { Fi.cyl(M.black, x, -0.05, 1.75, 2.85, 0.004, 4); Fi.cyl(M.lampShade, x, -0.05, 1.55, 1.75, 0.11, 16, 0.03); }
   }
+  // ---- cupboard in the low end of the open space under the stairs
+  cabinet(at(4.85, 5.9, 0, S), M, 0.7, 0.8, 0.06, 0.9, M.cabinet, 2, M.steel, { collide: false });
+  B.box(4.5, 5.2, 5.5, 6.3, 0.9, 0.93, M.counter);
+  B.box(4.52, 5.2, 5.52, 6.28, 0, 0.06, M.black);
+  plant(at(4.85, 5.85, 0.93), M, 0.3, 'small');
   // ---- guest WC
   toilet(at(0.68, 9.15, 0, N));
   { const F = at(0.4, 8.25, 0, E); basin(F, 0.36, false); F.cyl(M.chrome, 0, 0.1, 0.4, 0.8, 0.02, 8); }
@@ -198,20 +203,9 @@ export function buildFurniture(B, M) {
   { const F = at(2.4, 1.9, L1 + 0.9); F.cyl(M.woodLight, 0, 0, 0, 0.5, 0.2, 14, 0.23); F.sphere(M.fabricWhite, 0.03, 0, 0.5, 0.18, 1, 1, 0.5); F.sphere(M.fabricBlue, -0.08, 0.05, 0.53, 0.1, 1, 1, 0.6); }
   B.box(2.25, 2.6, 0.92, 1.2, L1 + 0.9, L1 + 1.0, M.fabricWhite);
 
-  // ---- hall + computer corner ("pinat machshev")
-  { const F = at(-0.07, 5.3, L1, W);           // desk against the west wall, under the tall window
-    F.box(M.woodLight, -0.75, 0.75, -0.3, 0.3, 0.72, 0.75);
-    for (const x of [-0.72, 0.72]) F.box(M.white, x - 0.015, x + 0.015, -0.28, 0.28, 0, 0.72);
-    cabinet(F.sub(0.5, 0.02), M, 0.4, 0.5, 0.05, 0.6, M.white, 1, M.steel, { drawer: true, collide: false });
-    F.box(M.black, -0.32, 0.32, 0.14, 0.16, 0.86, 1.25); F.cyl(M.black, 0, 0.16, 0.75, 0.9, 0.015, 6); F.box(M.black, -0.12, 0.12, 0.08, 0.22, 0.75, 0.76);
-    F.box(M.black, -0.22, 0.22, -0.16, -0.02, 0.75, 0.765); F.rbox(M.black, 0.3, 0.36, -0.14, -0.04, 0.75, 0.78, 0.01);
-    tableLamp(F.sub(-0.58, 0.1, 0.75), M); plant(F.sub(0.6, 0.12, 0.75), M, 0.28, 'small');
-    F.collide(-0.75, 0.75, -0.3, 0.3, 0, 0.75); }
-  B.picture(M.screenOn, -0.225 + 0.005, 5.3, L1 + 1.055, 0.6, 0.35, 1, 0);
-  { const F = at(0.62, 5.3, L1, 1.9);            // office chair
-    F.cyl(M.iron, 0, 0, 0.02, 0.06, 0.28, 5); F.cyl(M.iron, 0, 0, 0.06, 0.42, 0.025, 8);
-    F.rbox(M.fabricDark, -0.23, 0.23, -0.22, 0.22, 0.42, 0.5, 0.04); F.rbox(M.fabricDark, -0.21, 0.21, 0.17, 0.23, 0.55, 1.0, 0.04);
-    F.collide(-0.23, 0.23, -0.22, 0.23, 0, 1.0); }
+  // ---- hall (first-floor lobby): a reading corner
+  armchair(at(0.45, 5.3, L1, E), M, M.fabricGreen);
+  plant(at(0.15, 4.75, L1), M, 1.1, 'snake');
   bookshelf(at(2.3, 4.57, L1, S), M, 0.75, 1.1, 0.28, M.woodLight, 3, 2);
   B.rug(M.rug1, 0.5, 2.6, 4.85, 6.0, L1 + 0.012);
   frameArt(M.art1, 1.0, 6.195, L1 + 1.55, 0.6, 0.45, 0, -1, M.woodLight);
