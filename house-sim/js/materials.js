@@ -449,6 +449,7 @@ export function makeMaterials(renderer) {
   // (2) pigmented plaster, light earth tone
   M.plaster = std({ map: T(noiseTex(512, 1, 0xdcc7a4, 0.16, 0.05)), bumpMap: plasterBump, bumpScale: 0.6, roughness: 0.95 }, { uvScale: 2.4 });
   M.plasterTrim = std({ map: T(noiseTex(256, 2, 0xc9b38e, 0.12, 0.05)), bumpMap: plasterBump, bumpScale: 0.5, roughness: 0.95 }, { uvScale: 2 });
+  M.plasterPastel = std({ map: T(noiseTex(512, 7, 0xe7dcc2, 0.14, 0.05)), bumpMap: plasterBump, bumpScale: 0.6, roughness: 0.95 }, { uvScale: 2.4 });
   M.neighbor = std({ map: T(noiseTex(256, 3, 0xe9e4d8, 0.08, 0.04)), roughness: 0.95 }, { uvScale: 3 });
   M.paint = std({ map: T(noiseTex(256, 4, 0xece7dc, 0.035, 0.02)), bumpMap: plasterBump, bumpScale: 0.12, roughness: 0.92 }, { uvScale: 2 });
   M.paintWarm = std({ map: T(noiseTex(256, 5, 0xe9e0cf, 0.035, 0.02)), roughness: 0.92 }, { uvScale: 2 });

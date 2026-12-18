@@ -26,15 +26,25 @@ export function wall(B, M, a, b, t, z0, z1, mats, openings = []) {
     B.obox(cx, cy, s1 - s0, t, zz0, zz1, rot, { plus: m.plus, minus: m.minus, px: capB, nx: capA, top: top, bottom: bottom });
     B.collideO(cx, cy, s1 - s0, t, zz0, zz1, rot, true);
   };
-  const ops = openings.slice().sort((p, q) => p.s0 - q.s0);
+  const ops = openings.slice().sort((p, q) => p.s0 - q.s0 || p.z0 - q.z0);
   let s = 0;
-  ops.forEach((o, i) => {
+  for (let i = 0; i < ops.length;) {
+    // openings that share the same span are stacked one above the other
+    let j = i;
+    while (j + 1 < ops.length && Math.abs(ops[j + 1].s0 - ops[i].s0) < 1e-6 && Math.abs(ops[j + 1].s1 - ops[i].s1) < 1e-6) j++;
+    const o = ops[i];
     piece(s, o.s0, z0, z1, i === 0 ? (m.capA || m.cap) : m.jamb, m.jamb, m.top || null, null);
-    if (o.z0 > z0) piece(o.s0, o.s1, z0, o.z0, null, null, m.jamb, null);
-    if (o.z1 < z1) piece(o.s0, o.s1, o.z1, z1, null, null, null, m.jamb);
+    let zz = z0;
+    for (let k = i; k <= j; k++) {
+      const q = ops[k];
+      if (q.z0 > zz) piece(q.s0, q.s1, zz, q.z0, null, null, m.jamb, k > i ? m.jamb : null);
+      zz = q.z1;
+      fit(B, M, a, [ux, uy], rot, t, q);
+    }
+    if (zz < z1) piece(o.s0, o.s1, zz, z1, null, null, null, m.jamb);
     s = o.s1;
-    fit(B, M, a, [ux, uy], rot, t, o);
-  });
+    i = j + 1;
+  }
   piece(s, len, z0, z1, ops.length ? m.jamb : (m.capA || m.cap), m.capB || m.cap, m.top || null, null);
 }
 
@@ -68,6 +78,7 @@ function fit(B, M, a, u, rot, t, o) {
       bar(sm - 0.025, sm + 0.025, o.z0 + fw, o.z1 - fw, fd, F);
     }
     if (o.transom) bar(o.s0 + fw, o.s1 - fw, o.z0 + h * o.transom - 0.02, o.z0 + h * o.transom + 0.02, fd, F);
+    for (let i = 1; i < (o.bars || 0); i++) bar(o.s0 + fw, o.s1 - fw, o.z0 + (h * i) / o.bars - 0.015, o.z0 + (h * i) / o.bars + 0.015, fd, F);
     bar(o.s0 + fw, o.s1 - fw, o.z0 + fw, o.z1 - fw, 0.012, o.kind === 'frost' ? M.glassFrost : M.glass);
     sill();
     const c = at(sc);
@@ -178,15 +189,15 @@ export function buildHouse(B, M) {
   B.floor(0, 6.4, 0, 9.7, 0);
 
   W([1.7, 0.1], [6.4, 0.1], 0.2, g0, g1, E, [
-    { s0: 1.3, s1: 2.0, z0: 0.95, z1: 2.25, kind: 'window' },
-    { s0: 2.35, s1: 3.05, z0: 0.95, z1: 2.25, kind: 'window' },
-    { s0: 3.4, s1: 4.1, z0: 0.95, z1: 2.25, kind: 'window' },
+    { s0: 1.39, s1: 1.91, z0: 0.95, z1: 2.25, kind: 'window' },
+    { s0: 2.44, s1: 2.96, z0: 0.95, z1: 2.25, kind: 'window' },
+    { s0: 3.49, s1: 4.01, z0: 0.95, z1: 2.25, kind: 'window' },
   ]);
   W([6.3, 0.2], [6.3, 4.4], 0.2, g0, g1, E, [{ s0: 1.8, s1: 3.6, z0: 0, z1: 2.3, kind: 'slider' }]);
-  // stair wall: one piece for all floors, with the two glass-block strips
+  // stair wall: one piece for all floors, with the two tall narrow windows over the landings
   W([6.1, 4.4], [6.1, 6.3], 0.2, g0, 7.0, { ...E, capA: int }, [
-    { s0: 1.05, s1: 1.45, z0: 2.05, z1: 4.1, kind: 'glassblock' },
-    { s0: 1.05, s1: 1.45, z0: 5.0, z1: 6.9, kind: 'glassblock' },
+    { s0: 1.0, s1: 1.5, z0: 2.05, z1: 4.15, kind: 'window', panes: 1, bars: 6 },
+    { s0: 1.0, s1: 1.5, z0: 5.05, z1: 6.9, kind: 'window', panes: 1, bars: 6 },
   ]);
   W([5.9, 6.3], [5.9, 9.7], 0.2, g0, g1, { ...E, capA: int }, [{ s0: 1.45, s1: 2.45, z0: 1.05, z1: 2.35, kind: 'window' }]);
   W([5.8, 9.6], [0.2, 9.6], 0.2, g0, g1, E);
@@ -203,72 +214,69 @@ export function buildHouse(B, M) {
   B.box(0.2, 1.1, 7.9, 9.5, 0, 0.006, M.bathTile, { bottom: false });
 
   // ---- stairs ground -> first
+  // Dog-leg stair: every storey starts in the north half (rising east) and returns in the south half
+  // (rising west), so on a floor the flight up is on the left and the flight down on the right.
   const TR = 0.27;
   const r1 = L1 / 17, r2 = (L2 - L1) / 17;
   const XL = 5.2; // landing edge
-  const xStartL = XL - 7 * TR; // 3.31
-  const xTopU = XL - 8 * TR; // 3.04
-  const hLand1 = 8 * r1, hLand2 = L1 + 8 * r2;
-  // lower flight (south half, rising east), solid below
-  flight(B, M, xStartL, 1, 5.4, 6.3, 0, 8, r1, TR, 0);
+  const xStartL = XL - 8 * TR; // 3.04, first riser of the north flights
+  const xTopU = XL - 7 * TR; // 3.31, top riser of the south flights
+  const hLand1 = 9 * r1, hLand2 = L1 + 9 * r2;
+  const SP = 5.45; // spine wall between the two halves
+  // first flight (north half, rising east), solid below
+  flight(B, M, xStartL, 1, 4.5, 5.4, 0, 9, r1, TR, 0);
   // landing 1 (solid)
   B.box(XL, 6.0, 4.5, 6.3, 0, hLand1, M.paint, { top: false });
   B.box(XL - 0.025, 6.0, 4.5, 6.3, hLand1, hLand1 + 0.035, M.wood);
   B.floor(XL, 6.05, 4.45, 6.35, hLand1 + 0.035);
-  // upper flight (north half, rising west)
-  flight(B, M, XL, -1, 4.5, 5.3, hLand1, 9, r1, TR);
-  // enclosure under the upper flight (storage): north wall with glass guard above, west end wall
+  // return flight (south half, rising west)
+  flight(B, M, XL, -1, 5.5, 6.3, hLand1, 8, r1, TR);
+  // kitchen side: full wall, with the storage under the return flight closed at its west end
+  B.panel([xTopU, 6.35], [5.8, 6.35], 0.1, [[0, 0], [5.8 - xTopU, 0], [5.8 - xTopU, g1], [0, g1]], I);
+  B.collide(xTopU, 5.8, 6.3, 6.4, 0, g1, true);
+  B.box(xTopU, xTopU + 0.1, 5.5, 6.3, 0, g1, int);
+  B.collide(xTopU, xTopU + 0.1, 5.45, 6.4, 0, g1, true);
+  // living-room side: wall that rises with the first flight, full height beside the landing
   {
-    const a = [xTopU, 4.45], b = [6.0, 4.45];
-    const sL = XL - xTopU; // 2.16
-    const sCut = sL * (L1 - g1) / (L1 - hLand1);
-    B.panel(a, b, 0.1, [[0, 0], [6.0 - xTopU, 0], [6.0 - xTopU, hLand1], [sL, hLand1], [sCut, g1], [0, g1]], I);
-    const gTop = hLand1 + 0.95;
-    const sG = sL - ((g1 - gTop) / (L1 - hLand1)) * sL;
-    B.panel(a, b, 0.012, [[6.0 - xTopU, hLand1], [6.0 - xTopU, gTop], [sL, gTop], [sG, g1], [sCut, g1], [sL, hLand1]], M.glass);
-    B.beam(M.steel, [6.0, 4.45, gTop], [XL, 4.45, gTop], 0.04, 0.04);
-    B.beam(M.steel, [XL, 4.45, gTop], [xTopU + sG, 4.45, g1], 0.04, 0.04);
-    B.collide(xTopU, 6.0, 4.4, 4.5, 0, g1, true);
-    // west end
-    B.box(xTopU, xTopU + 0.1, 4.5, 5.3, 0, g1, I);
-    B.collide(xTopU, xTopU + 0.1, 4.4, 5.35, 0, g1, true);
+    const sL = XL - xStartL; // 2.16
+    const gA = r1 + 0.95, gB = hLand1 + 0.95, hW = 1.7;
+    const sK = ((hW - gA) / (gB - gA)) * sL;
+    B.panel([xStartL, 4.45], [6.0, 4.45], 0.1, [[0, 0], [6.0 - xStartL, 0], [6.0 - xStartL, g1], [sL, g1], [sL, gB], [sK, hW], [0, hW]], I);
+    B.collide(xStartL, 6.0, 4.4, 4.5, 0, g1, true);
   }
   // spine wall between the flights, from the ground to the guard of the attic flight
-  B.panel([xTopU, 5.35], [XL, 5.35], 0.1, [[0, 0], [XL - xTopU, 0], [XL - xTopU, hLand2 + 0.95], [0, L2 + 0.95]], I);
-  for (let i = 0; i < 8; i++) {
-    const xa = xTopU + i * TR;
-    B.collide(xa, xa + TR, 5.3, 5.4, 0, L2 + 0.95 - (i * TR / 2.16) * (L2 - hLand2), true);
-  }
-  // kitchen side: solid guard rising with the lower flight, full wall beside the landing
-  B.panel([xStartL, 6.35], [5.8, 6.35], 0.1, [[0, 0], [5.8 - xStartL, 0], [5.8 - xStartL, g1], [XL - xStartL, g1], [XL - xStartL, hLand1 + 0.95], [0, r1 + 0.95]], I);
+  const xG = 3.9; // the attic landing covers the north flight up to here
+  const gG = L2 + 0.95 - ((xG - xTopU) / (XL - xTopU)) * (L2 - hLand2);
+  B.panel([xStartL, SP], [XL, SP], 0.1, [[0, 0], [XL - xStartL, 0], [XL - xStartL, hLand2 + 0.95], [xG - xStartL, gG], [xG - xStartL, L2 + 0.95], [xTopU - xStartL, L2 + 0.95], [xTopU - xStartL, L2 - SLAB], [0, L2 - SLAB]], I);
+  B.collide(xStartL, xTopU, SP - 0.05, SP + 0.05, 0, L2 - SLAB, true);
+  B.collide(xTopU, xG, SP - 0.05, SP + 0.05, 0, L2 + 0.95, true);
   for (let i = 0; i < 7; i++) {
-    const xa = xStartL + i * TR;
-    B.collide(xa, xa + TR, 6.3, 6.4, 0, r1 * (i + 1) + 0.95, true);
+    const xa = xTopU + i * TR;
+    B.collide(xa, xa + TR, SP - 0.05, SP + 0.05, 0, L2 + 0.95 - (i / 7) * (L2 - hLand2), true);
   }
-  B.collide(XL, 5.8, 6.3, 6.4, 0, g1, true);
   // handrails on the spine
-  B.beam(M.woodDark, [xStartL, 5.44, r1 + 0.9], [XL, 5.44, hLand1 + 0.9], 0.045, 0.045);
-  B.beam(M.woodDark, [XL, 5.26, hLand1 + 0.9], [xTopU, 5.26, L1 + 0.9], 0.045, 0.045);
+  B.beam(M.woodDark, [xStartL, SP - 0.09, r1 + 0.9], [XL, SP - 0.09, hLand1 + 0.9], 0.045, 0.045);
+  B.beam(M.woodDark, [XL, SP + 0.09, hLand1 + 0.9], [xTopU, SP + 0.09, L1 + 0.9], 0.045, 0.045);
 
   // ---- stairs first -> attic (same footprint, stacked)
-  flight(B, M, xStartL, 1, 5.4, 6.3, L1, 8, r2, TR);
+  flight(B, M, xStartL, 1, 4.5, 5.4, L1, 9, r2, TR);
   B.box(XL, 6.0, 4.5, 6.3, hLand2 - 0.2, hLand2, M.paint, { top: false });
   B.box(XL - 0.025, 6.0, 4.5, 6.3, hLand2, hLand2 + 0.035, M.wood);
   B.floor(XL, 6.05, 4.45, 6.35, hLand2 + 0.035);
-  flight(B, M, XL, -1, 4.5, 5.3, hLand2, 9, r2, TR);
-  B.beam(M.woodDark, [xStartL, 5.44, L1 + r2 + 0.9], [XL, 5.44, hLand2 + 0.9], 0.045, 0.045);
-  B.beam(M.woodDark, [XL, 5.26, hLand2 + 0.9], [xTopU, 5.26, L2 + 0.9], 0.045, 0.045);
+  flight(B, M, XL, -1, 5.5, 6.3, hLand2, 8, r2, TR);
+  B.beam(M.woodDark, [xStartL, SP - 0.09, L1 + r2 + 0.9], [XL, SP - 0.09, hLand2 + 0.9], 0.045, 0.045);
+  B.beam(M.woodDark, [XL, SP + 0.09, hLand2 + 0.9], [xTopU, SP + 0.09, L2 + 0.9], 0.045, 0.045);
 
-  const hole = [[xTopU, 4.5], [6.0, 4.5], [6.0, 6.3], [xStartL, 6.3], [xStartL, 5.35], [xTopU, 5.35]];
+  const hole = [[xStartL, 4.5], [6.0, 4.5], [6.0, 6.3], [xTopU, 6.3], [xTopU, SP], [xStartL, SP]];
 
   // =========================================================== FIRST FLOOR
   const f0 = L1 - SLAB, f1 = L2 - SLAB; // 2.85 .. 5.80
   const out1 = [[1.7, 0], [6.4, 0], [6.4, 4.4], [6.2, 4.4], [6.2, 6.3], [6.0, 6.3], [6.0, 9.7], [-1.0, 9.7], [-1.0, 6.2], [-0.6, 6.2], [-0.6, 4.2], [0, 4.2], [0, 2.7]];
   B.prism(out1, f0, L1, { top: M.parquet, bottom: M.ceiling, side: null }, [hole]);
-  B.floor(-1.0, xTopU, 0, 9.7, L1);
-  B.floor(xTopU, 6.4, 0, 4.5, L1);
-  B.floor(xTopU, xStartL, 5.35, 6.3, L1);
-  B.floor(xTopU, 6.4, 6.3, 9.7, L1);
+  B.floor(-1.0, xStartL, 0, 9.7, L1);
+  B.floor(xStartL, 6.4, 0, 4.5, L1);
+  B.floor(xStartL, xTopU, SP, 6.3, L1);
+  B.floor(xStartL, 6.4, 6.3, 9.7, L1);
 
   const wz = (sill, h) => ({ z0: L1 + sill, z1: L1 + sill + h });
   W([1.7, 0.1], [6.4, 0.1], 0.2, f0, f1, E, [
@@ -334,11 +342,13 @@ export function buildHouse(B, M) {
   // =========================================================== ATTIC
   const a0 = L2 - SLAB; // 5.80
   const outA = [[1.7, 0], [6.4, 0], [6.4, 4.4], [6.2, 4.4], [6.2, 6.5], [2.3, 6.5], [2.3, 7.9], [-0.6, 7.9], [-0.6, 4.2], [0, 4.2], [0, 2.7]];
-  B.prism(outA, a0, L2, { top: M.parquet, bottom: M.ceiling, side: null }, [hole]);
-  B.floor(-0.6, xTopU, 0, 6.5, L2);
-  B.floor(xTopU, 6.4, 0, 4.5, L2);
+  const holeA = [[xG, 4.5], [6.0, 4.5], [6.0, 6.3], [xTopU, 6.3], [xTopU, SP], [xG, SP]];
+  B.prism(outA, a0, L2, { top: M.parquet, bottom: M.ceiling, side: null }, [holeA]);
+  B.floor(xStartL, xG, 4.5, SP, L2);
+  B.floor(-0.6, xStartL, 0, 6.5, L2);
+  B.floor(xStartL, 6.4, 0, 4.5, L2);
   B.floor(-0.6, 2.3, 6.5, 7.9, L2);
-  B.floor(xTopU, xStartL, 5.35, 6.3, L2);
+  B.floor(xStartL, xTopU, SP, 6.3, L2);
   B.floor(2.5, 3.4, 6.3, 6.5, L2);
   // flat roofs: terrace over the mamad (+5.95) and the low south-west roof
   B.prism([[2.3, 6.5], [6.0, 6.5], [6.0, 9.7], [2.3, 9.7]], a0, L2 - 0.1, { top: M.terraceTile, bottom: M.ceiling, side: null });
@@ -400,8 +410,8 @@ export function buildHouse(B, M) {
   B.panel(dA, dB, 0.2, [[0, a0], [DL, a0], [DL, U(0.1)], [0, U(2.75)]], { plus: int, minus: ext, edge: ext });
   B.collideO((dA[0] + dB[0]) / 2, (dA[1] + dB[1]) / 2, DL, 0.2, a0, 9, Math.atan2(dB[1] - dA[1], dB[0] - dA[0]), true);
   // closed, unused roof space in the north-east ("halal sagur lelo shimush")
-  // its west wall, with the door just to the right of the top of the stairs (y 3.45 .. 4.25)
-  const cdY0 = 3.45, cdY1 = 4.25, cdH = 2.0;
+  // its west wall, with the door to the north-west room
+  const cdY0 = 2.95, cdY1 = 3.75, cdH = 2.0;
   B.panel([2.75, 0.2], [2.75, 4.4], 0.1, [[0, L2], [cdY0 - 0.2, L2], [cdY0 - 0.2, L2 + cdH], [cdY1 - 0.2, L2 + cdH], [cdY1 - 0.2, L2], [4.2, L2], [4.2, U(4.4)], [3.8, U(4.0)], [0, U(0.2)]], { plus: int, minus: int, edge: int });
   B.collide(2.7, 2.8, 0.2, cdY0, L2, 9.2, true);
   B.collide(2.7, 2.8, cdY1, 4.4, L2, 9.2, true);
@@ -410,10 +420,28 @@ export function buildHouse(B, M) {
   B.box(2.68, 2.82, cdY1, cdY1 + 0.045, L2, L2 + cdH + 0.045, M.white);
   B.box(2.68, 2.82, cdY0, cdY1, L2 + cdH, L2 + cdH + 0.045, M.white);
   B.doors.push({ x: 2.75, y: cdY0 + 0.005, z: L2 + 0.005, w: cdY1 - cdY0 - 0.01, h: cdH - 0.01, a0: Math.PI / 2, swing: -1, style: 'interior', cx: 2.75, cy: (cdY0 + cdY1) / 2 });
-  W([2.8, 4.4], [6.2, 4.4], 0.2, L2, U(4.5), I);
+  // its south wall, with the door on the right at the top of the stairs
+  W([2.8, 4.4], [6.2, 4.4], 0.2, L2, U(4.5), I, [{ s0: 0.15, s1: 1.0, z0: L2, z1: L2 + 2.0, kind: 'door', swing: 1 }]);
   // guard at the open side of the stair hole
-  B.box(xStartL - 0.1, xStartL, 5.4, 6.3, L2, L2 + 0.95, int);
-  B.collide(xStartL - 0.1, xStartL, 5.35, 6.3, L2, L2 + 0.95, true);
+  B.box(xG, xG + 0.1, 4.5, SP + 0.05, L2, L2 + 0.95, int);
+  B.collide(xG, xG + 0.1, 4.5, SP + 0.05, L2, L2 + 0.95, true);
+  // wall that splits the west attic into a north and a south room
+  W([-0.4, 4.4], [2.7, 4.4], 0.2, L2, U(4.5), I);
+  // the south room is closed towards the landing: a short wall, then a door set at an angle to the terrace corner
+  B.panel([2.7, 4.5], [2.7, 5.3], 0.1, [[0, L2], [0.8, L2], [0.8, U(5.3)], [0, U(4.5)]], I);
+  B.collide(2.65, 2.75, 4.5, 5.3, L2, 9.2, true);
+  {
+    const a = [2.7, 5.3], b = [2.42, 6.4], dh = 1.74;
+    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, rot = Math.atan2(dy, dx);
+    const s0 = 0.13, s1 = 0.98;
+    const at = (q) => [a[0] + ux * q, a[1] + uy * q];
+    B.panel(a, b, 0.1, [[0, L2], [s0, L2], [s0, L2 + dh], [s1, L2 + dh], [s1, L2], [len, L2], [len, U(b[1])], [0, U(a[1])]], I);
+    for (const [q0, q1, z0] of [[0, s0, L2], [s1, len, L2], [s0, s1, L2 + dh]]) { const c = at((q0 + q1) / 2); B.collideO(c[0], c[1], q1 - q0, 0.1, z0, 9.2, rot, true); }
+    for (const q of [s0 - 0.022, s1 + 0.022]) { const c = at(q); B.obox(c[0], c[1], 0.045, 0.14, L2, L2 + dh + 0.045, rot, M.white); }
+    { const c = at((s0 + s1) / 2); B.obox(c[0], c[1], s1 - s0, 0.14, L2 + dh, L2 + dh + 0.045, rot, M.white); }
+    const h = at(s0 + 0.005), c = at((s0 + s1) / 2);
+    B.doors.push({ x: h[0], y: h[1], z: L2 + 0.005, w: s1 - s0 - 0.01, h: dh - 0.01, a0: rot, swing: 1, style: 'interior', cx: c[0], cy: c[1] });
+  }
   // low-headroom limits under the roof slopes (keep the walker where H > 1.25)
   B.collide(-0.6, 2.8, 0.2, 0.75, L2, 9, false);
   B.collide(2.8, 6.2, 0.2, 0.75, L2, 9, false);
@@ -483,12 +511,14 @@ export function buildHouse(B, M) {
   room('פינת מחשב', -0.6, 3.04, 4.35, 6.3, L1);
   room('חדר שינה', -1.0, 2.3, 6.3, 9.7, L1);
   room('ממ"ד', 2.5, 6.0, 6.4, 9.7, L1);
-  room('חלל ללא שימוש', 2.8, 6.4, 0, 4.4, L2);
-  room('עליית גג', -0.6, 3.31, 0, 7.9, L2);
+  room('חדר שינה בעליית הגג', 2.8, 6.4, 0, 4.4, L2);
+  room('מבואת עליית הגג', 2.75, 3.95, 4.4, 6.5, L2);
+  room('חדר צפוני בעליית הגג', -0.6, 2.75, 0, 4.4, L2);
+  room('חדר דרומי בעליית הגג', -0.6, 2.75, 4.4, 7.9, L2);
   room('מרפסת גג', 2.5, 6.0, 6.5, 9.7, L2 - 0.1);
 
   const lamp = (x, y, z, power = 1, kind = 'spot') => B.lamps.push({ x, y, z, power, kind });
-  lamp(4.4, 2.2, g1, 1.1, 'pendant'); lamp(1.3, 2.6, g1, 0.9, 'dining'); lamp(1.7, 5.4, g1, 0.8); lamp(3.6, 8.0, g1, 1.1); lamp(0.65, 8.7, g1, 0.5);
+  lamp(4.4, 2.2, g1, 1.1, 'flush'); lamp(1.3, 2.6, g1, 0.9, 'flush'); lamp(1.7, 5.4, g1, 0.8); lamp(3.6, 8.0, g1, 1.1); lamp(0.65, 8.7, g1, 0.5);
   lamp(4.5, 2.2, f1, 1.0, 'pendant'); lamp(1.5, 3.3, f1, 0.7); lamp(1.9, 1.1, f1, 0.5); lamp(1.3, 5.3, f1, 0.8); lamp(0.75, 7.9, f1, 0.9, 'pendant'); lamp(4.1, 8.0, f1, 0.9);
   lamp(4.6, 5.35, f1, 0.6);
  lamp(4.5, 3.4, 8.6, 0.7, 'spot');

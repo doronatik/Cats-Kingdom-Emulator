@@ -11,7 +11,7 @@ import { makeMaterials } from './materials.js';
 import { buildHouse, ceilingAt, L1, L2 } from './house.js';
 import { buildSite, ZA, ZB, ARC, NW, NE, SE } from './site.js';
 import { buildFurniture } from './furniture.js';
-import { buildTwin } from './twin.js';
+import { buildNeighbor } from './neighbor.js';
 import { Player } from './player.js';
 
 const $ = (id) => document.getElementById(id);
@@ -37,7 +37,7 @@ const B = new Builder();
 buildHouse(B, M);
 buildSite(B, M);
 buildFurniture(B, M);
-buildTwin(B, M);
+buildNeighbor(B, M);
 B.build(scene);
 
 // ------------------------------------------------------------------ sky, sun, ambient
@@ -161,7 +161,7 @@ const SPOTS = {
   living: [2.3, 5.3, 0, -70, -3],
   kitchen: [2.1, 7.0, 0, -110, -8],
   first: [1.9, 5.3, L1, 90, -4],
-  attic: [1.5, 4.9, L2, 60, -4],
+  attic: [2.95, 5.95, L2, 0, -4],
   garden: [9.6, 3.6, ZA, 95, -2],
   terrace: [4.6, 8.4, L2 - 0.1, 20, -4],
 };
@@ -375,7 +375,7 @@ function tick() {
       const e = list[i];
       if (!e || e.d > 13) { pl.userData.target = 0; return; }
       const same = pl.userData.lamp === e.l;
-      if (!same) { pl.userData.lamp = e.l; pl.position.copy(P(e.l.x, e.l.y, e.l.z - (e.l.kind === 'spot' ? 0.25 : 0.75))); pl.intensity = 0; }
+      if (!same) { pl.userData.lamp = e.l; pl.position.copy(P(e.l.x, e.l.y, e.l.z - (e.l.kind === 'spot' || e.l.kind === 'flush' ? 0.25 : 0.75))); pl.intensity = 0; }
       pl.userData.target = 5.5 * e.l.power * t.lamp * Math.max(0, Math.min(1, (13 - e.d) / 5));
     });
     $('room').textContent = whereAmI();

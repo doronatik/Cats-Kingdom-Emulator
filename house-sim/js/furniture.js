@@ -90,13 +90,6 @@ export function buildFurniture(B, M) {
   frameArt(M.art3, 0.205, 3.4, 1.55, 0.5, 0.7, 1, 0, M.woodLight);
 
   // ---- entrance hall
-  { const F = at(2.86, 4.92, 0, W);
-    F.box(M.wood, -0.45, 0.45, -0.16, 0.16, 0.78, 0.82);
-    for (const x of [-0.42, 0.42]) F.box(M.iron, x - 0.012, x + 0.012, -0.14, 0.14, 0, 0.78);
-    F.box(M.iron, -0.42, 0.42, -0.14, 0.14, 0.2, 0.215);
-    tableLamp(F.sub(-0.28, 0, 0.82), M); F.cyl(M.brass, 0.22, 0, 0.82, 0.84, 0.09, 14);
-    F.box(M.fabricBeige, -0.3, 0.05, -0.12, 0.12, 0.215, 0.36); F.collide(-0.45, 0.45, -0.16, 0.16, 0, 0.82); }
-  mirror(3.03, 4.92, 1.5, 0.6, 0.9, -1, 0);
   B.rug(M.rug2, 0.55, 2.55, 5.05, 5.95, 0.012);
   B.rug(M.fabricDark, 0.25, 0.75, 5.1, 5.8, 0.013);
   { B.cyl(M.iron, 0.36, 6.62, 0, 0.5, 0.1, 12, 0.11); B.cyl(M.fabricBlue, 0.33, 6.6, 0.3, 0.92, 0.012, 6); B.cyl(M.fabricDark, 0.39, 6.65, 0.3, 0.88, 0.012, 6); }
@@ -254,25 +247,19 @@ export function buildFurniture(B, M) {
   frameArt(M.art1, 4.3, 9.495, L1 + 1.6, 0.9, 0.6, 0, -1, M.black);
 
   // =========================================================== ATTIC
-  sofa(at(2.22, 2.25, L2, W), M, 2.1, M.fabricBeige, [M.fabricTeal, M.fabricRose]);
+  sofa(at(2.22, 1.85, L2, W), M, 2.1, M.fabricBeige, [M.fabricTeal, M.fabricRose]);
   B.rug(M.rug2, 0.35, 1.75, 1.25, 3.25, L2 + 0.012);
   { const F = at(1.05, 2.25, L2); F.rbox(M.woodLight, -0.4, 0.4, -0.4, 0.4, 0.22, 0.27, 0.02); for (const [x, y] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) F.cyl(M.woodLight, x, y, 0, 0.22, 0.02, 8); books(F, M, -0.3, 0, 0, 0.27, 0.2, 2); F.collide(-0.4, 0.4, -0.4, 0.4, 0, 0.27); }
   for (const [x, y, m] of [[0.75, 3.9, M.fabricMustard], [-0.05, 5.6, M.fabricBlue]]) { const F = at(x, y, L2); F.sphere(m, 0, 0, 0.2, 0.38, 1, 1, 0.62); F.sphere(m, 0, 0.12, 0.42, 0.26, 1, 0.8, 0.7); F.collide(-0.3, 0.3, -0.3, 0.3, 0, 0.5); }
-  // ---- closed, unused roof space (north-east): used the way such spaces usually are - storage
-  { const box = (x, y, z, w, d, h, yaw = 0, m = M.cardboard) => { const F = at(x, y, L2 + z, yaw); F.box(m, -w / 2, w / 2, -d / 2, d / 2, 0, h); F.box(M.paintWarm, -w / 2 - 0.002, w / 2 + 0.002, -0.03, 0.03, h - 0.001, h + 0.002); if (z === 0) F.collide(-w / 2, w / 2, -d / 2, d / 2, 0, h); };
-    box(3.25, 1.1, 0, 0.6, 0.45, 0.4, 0.1); box(3.27, 1.12, 0.4, 0.5, 0.4, 0.35, -0.15); box(3.95, 1.05, 0, 0.55, 0.5, 0.45, -0.05); box(4.6, 1.0, 0, 0.45, 0.4, 0.32, 0.2);
-    box(4.62, 1.02, 0.32, 0.4, 0.35, 0.3, -0.1); box(5.25, 1.1, 0, 0.6, 0.5, 0.5, 0.05);
-    // steel shelving on the east gable wall
-    { const F = at(5.93, 2.6, L2, W);
-      for (const x of [-0.75, 0.75]) for (const y of [-0.2, 0.2]) F.box(M.steel, x - 0.015, x + 0.015, y - 0.015, y + 0.015, 0, 1.7);
-      for (const z of [0.15, 0.65, 1.15, 1.65]) F.box(M.steel, -0.77, 0.77, -0.22, 0.22, z, z + 0.025);
-      for (const [x, z, w, h, m] of [[-0.45, 0.175, 0.5, 0.32, M.cardboard], [0.25, 0.175, 0.55, 0.3, M.plasticGrey], [-0.3, 0.675, 0.6, 0.3, M.cardboard], [0.42, 0.675, 0.4, 0.36, M.plasticGreen], [-0.4, 1.175, 0.45, 0.28, M.plasticGrey], [0.2, 1.175, 0.5, 0.25, M.cardboard], [0.0, 1.675, 0.7, 0.22, M.cardboard]]) F.box(m, x - w / 2, x + w / 2, -0.18, 0.18, z, z + h);
-      F.collide(-0.77, 0.77, -0.22, 0.22, 0, 1.9); }
-    // two suitcases, a rolled rug and a folded ladder against the south wall
-    { const F = at(5.3, 4.05, L2, S); F.rbox(M.fabricDark, -0.25, 0.25, -0.12, 0.12, 0.04, 0.72, 0.05); F.rbox(M.fabricTeal, 0.32, 0.72, -0.1, 0.1, 0.04, 0.58, 0.05); F.box(M.steel, -0.08, 0.08, -0.02, 0.02, 0.72, 0.8); F.collide(-0.27, 0.74, -0.14, 0.14, 0, 0.75); }
-    { const g = new THREE.CylinderGeometry(0.11, 0.11, 1.5, 14); g.rotateZ(Math.PI / 2); at(4.1, 4.12, L2).geo(M.rug1, g, 0, 0, 0.11); g.dispose(); }
-    { const F = at(3.35, 4.2, L2, 0); for (const x of [-0.2, 0.2]) F.beam(M.alu, [x, 0.05, 0], [x, -0.1, 1.9], 0.03, 0.05); for (let z = 0.25; z < 1.8; z += 0.28) F.beam(M.alu, [-0.2, 0.05 - z * 0.079, z], [0.2, 0.05 - z * 0.079, z], 0.03, 0.02); }
-  }
+  // ---- the closed roof space (north-east), furnished as a bedroom: bed under the north slope
+  bed(at(4.6, 1.75, L2, S), M, 1.6, 2.0, M.fabricTeal, M.woodLight);
+  nightstand(at(3.52, 0.98, L2, S), M); nightstand(at(5.68, 0.98, L2, S), M);
+  B.rug(M.rug3, 3.2, 6.0, 1.9, 3.7, L2 + 0.012);
+  cabinet(at(5.96, 3.45, L2, W), M, 1.3, 0.45, 0.08, 0.88, M.woodLight, 3, M.brass);
+  plant(at(5.96, 3.0, L2 + 0.88), M, 0.4, 'small');
+  { const F = at(5.96, 3.75, L2 + 0.88); books(F, M, -0.15, 0.15, 0, 0, 0.2, 5); }
+  frameArt(M.art2, 4.55, 4.295, L2 + 1.5, 0.9, 0.6, 0, -1, M.woodLight);
+  { const F = at(4.6, 3.05, L2); F.rbox(M.fabricBeige, -0.6, 0.6, -0.2, 0.2, 0.3, 0.42, 0.05); for (const [x, y] of [[-0.52, -0.14], [0.52, -0.14], [-0.52, 0.14], [0.52, 0.14]]) F.cyl(M.woodLight, x, y, 0, 0.3, 0.02, 8); F.collide(-0.6, 0.6, -0.2, 0.2, 0, 0.42); }
   // low storage under the north slope, day-bed under the south slope
   B.box(1.95, 2.65, 0.3, 0.72, L2, L2 + 0.42, M.woodLight); B.box(1.5, 1.9, 0.75, 1.1, L2, L2 + 0.42, M.white);
   { const F = at(0.8, 7.2, L2, N); F.box(M.woodLight, -1.0, 1.0, -0.42, 0.42, 0, 0.22); F.rbox(M.fabricWhite, -0.98, 0.98, -0.4, 0.4, 0.22, 0.38, 0.05); F.rbox(M.fabricRose, -0.95, -0.5, -0.3, 0.3, 0.36, 0.48, 0.05); F.rbox(M.fabricGreen, 0.1, 0.95, -0.38, 0.38, 0.37, 0.42, 0.03); }
@@ -301,6 +288,9 @@ export function buildFurniture(B, M) {
       for (const dx of [-0.35, 0.35]) B.cyl(M.black, l.x + dx, l.y, l.z - 1.05, l.z, 0.004, 4);
       B.box(l.x - 0.5, l.x + 0.5, l.y - 0.04, l.y + 0.04, l.z - 1.11, l.z - 1.05, M.black);
       B.box(l.x - 0.48, l.x + 0.48, l.y - 0.03, l.y + 0.03, l.z - 1.12, l.z - 1.11, M.bulb);
+    } else if (l.kind === 'flush') { // ceiling-mounted round fitting
+      B.cyl(M.white, l.x, l.y, l.z - 0.035, l.z + 0.01, 0.24, 28);
+      B.cyl(M.bulb, l.x, l.y, l.z - 0.075, l.z - 0.035, 0.17, 28, 0.2);
     } else {
       B.cyl(M.white, l.x, l.y, l.z - 0.03, l.z + 0.02, 0.11, 18);
       B.cyl(M.bulb, l.x, l.y, l.z - 0.036, l.z - 0.03, 0.085, 18);

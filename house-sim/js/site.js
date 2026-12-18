@@ -53,8 +53,10 @@ export function buildSite(B, M) {
   // beyond the north road: a strip of park, then houses
   B.box(-18.8, 140, -60, RN0 - 2.0, -1.0, -0.6, M.grass, { bottom: false });
   B.box(11.0, 120, -3.0, 60, -1.0, -0.14, M.grass, { bottom: false });
-  B.box(0, 11.2, 9.7, 60, -1.0, -0.14, M.grass, { bottom: false });
-  B.box(-6.3, 0, 9.7, 22.4, -1.0, ZB, M.pavers, { bottom: false });
+  B.box(0, 11.2, 9.7, 18.95, -1.0, -0.14, M.grass, { bottom: false });
+  B.box(3.95, 11.2, 18.95, 21.72, -1.0, -0.14, M.grass, { bottom: false });
+  B.box(0, 11.2, 21.72, 60, -1.0, -0.14, M.grass, { bottom: false });
+  B.box(-6.9, 0, 9.7, 21.9, -1.0, ZB, M.pavers, { bottom: false });
 
   // the plot: west zone (pavers, 44.55) and garden zone (lawn, 45.10)
   B.prism([[-0.6, -3], [1.75, -3], [1.75, 9.7], ...ARC.slice(0, -1)], -1.0, ZB, { top: M.pavers, side: M.concrete, bottom: null });
@@ -251,7 +253,7 @@ export function buildSite(B, M) {
   };
   const win = (x, y, z, w, h, nx, ny) => B.picture(M.carGlass, x + nx * 0.01, y + ny * 0.01, z, w, h, nx, ny);
   // the attached southern twin
-  // (built in twin.js as a mirror image of this house)
+  // (built in neighbor.js from its own plans)
   // east neighbour (lot 84), houses across the street and beyond
   house(15.5, 24.5, -0.5, 9.5, 6.0, false);
   for (const y of [1.5, 4.5, 7.5]) { win(15.5, y, 1.5, 1.2, 1.3, -1, 0); win(15.5, y, 4.5, 1.0, 1.2, -1, 0); }
