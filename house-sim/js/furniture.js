@@ -251,9 +251,22 @@ export function buildFurniture(B, M) {
   B.box(2.25, 2.6, 0.92, 1.2, L1 + 0.9, L1 + 1.0, M.fabricWhite);
 
   // ---- hall (first-floor lobby): a reading corner
-  armchair(at(0.45, 5.3, L1, E), M, M.fabricGreen);
-  plant(at(0.15, 4.75, L1), M, 1.1, 'snake');
-  bookshelf(at(2.3, 4.57, L1, S), M, 0.75, 1.1, 0.28, M.woodLight, 3, 2);
+  armchair(at(0.48, 5.6, L1, E), M, M.fabricGreen);
+  plant(at(1.1, 6.05, L1), M, 1.1, 'snake');
+  { // light-brown cube shelving ("kaveret", 2 x 4) with books on the north wall
+    const F = at(0.62, 4.6, L1, S), w = 0.77, h = 1.47, d = 0.39, t = 0.036, c = (w - 3 * t + 0.02) / 2, m = M.woodLight;
+    F.box(m, -w / 2, -w / 2 + t, -d / 2, d / 2, 0, h); F.box(m, w / 2 - t, w / 2, -d / 2, d / 2, 0, h);
+    F.box(m, -w / 2, w / 2, -d / 2, d / 2, 0, t); F.box(m, -w / 2, w / 2, -d / 2, d / 2, h - t, h);
+    F.box(m, -0.008, 0.008, -d / 2, d / 2, t, h - t);
+    const row = (h - 2 * t) / 4;
+    for (let i = 1; i < 4; i++) F.box(m, -w / 2 + t, w / 2 - t, -d / 2, d / 2, t + i * row - 0.008, t + i * row + 0.008);
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {
+      const x0 = j ? 0.014 : -w / 2 + t + 0.006, x1 = j ? w / 2 - t - 0.006 : -0.014, z = t + i * row + (i ? 0.008 : 0), k = i * 2 + j;
+      if (k === 1) { F.box(M.fabricBeige, x0 + 0.02, x1 - 0.02, -d / 2 + 0.02, d / 2 - 0.03, z, z + row - 0.06); F.box(M.woodDark, (x0 + x1) / 2 - 0.05, (x0 + x1) / 2 + 0.05, -d / 2 + 0.012, -d / 2 + 0.02, z + row - 0.14, z + row - 0.12); }
+      else if (k === 6) plant(F.sub((x0 + x1) / 2, 0, z), M, 0.26, 'small');
+      else books(F, M, x0, x1 - ((k * 7) % 3) * 0.05, 0.03, z, 0.2, 3 + k * 4);
+    }
+    F.collide(-w / 2, w / 2, -d / 2, d / 2, 0, h); }
   B.rug(M.rug1, 0.5, 2.6, 4.85, 6.0, L1 + 0.012);
   frameArt(M.art1, 1.0, 6.195, L1 + 1.55, 0.6, 0.45, 0, -1, M.woodLight);
   frameArt(M.art3, 0.45, 6.195, L1 + 1.55, 0.3, 0.45, 0, -1, M.woodLight);
@@ -311,30 +324,29 @@ export function buildFurniture(B, M) {
     const dW = (t, off) => [(1.7 / DG) * t + (2.7 / DG) * off, 2.7 - (2.7 / DG) * t + (1.7 / DG) * off]; // t along the wall's outer line, off into the room
     const tp = dW(0.75, 0.52), bp = dW(1.45, 0.42), mp = dW(1.45, 0.2);
     toilet(at(tp[0], tp[1], z, yawD), true);
-    // a planter on the wall above the cistern; its climber spreads over the whole wall behind
-    { const pp = dW(0.75, 0.275), F = at(pp[0], pp[1], z + 1.0, yawD);
-      F.box(M.terracotta, -0.26, 0.26, -0.075, 0.075, 0, 0.14); F.box(M.soil, -0.24, 0.24, -0.06, 0.06, 0.13, 0.146);
-      for (const x of [-0.18, 0.18]) F.box(M.black, x - 0.012, x + 0.012, -0.06, 0.075, -0.03, 0);
+    // a white planter standing on the cistern; its climber spreads over the whole wall behind
+    { const pp = dW(0.75, 0.31), F = at(pp[0], pp[1], z + 0.835, yawD);
+      F.rbox(M.whiteGloss, -0.18, 0.18, -0.07, 0.07, 0, 0.13, 0.015); F.box(M.soil, -0.165, 0.165, -0.055, 0.055, 0.12, 0.134);
       let sd = 5; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
       const wp = (t, h, out = 0.014) => { const p = dW(t, 0.2 + out); return [p[0], p[1], z + h]; };
       const vines = [
-        [[0.6, 1.14], [0.5, 1.4], [0.35, 1.65], [0.2, 1.95], [0.1, 2.15]],
-        [[0.75, 1.14], [0.78, 1.45], [0.7, 1.7], [0.62, 1.88]],
-        [[0.9, 1.14], [1.0, 1.4], [1.06, 1.62], [1.25, 1.7], [1.45, 1.655], [1.7, 1.55], [1.9, 1.42], [2.1, 1.3], [2.3, 1.19], [2.5, 1.07], [2.72, 0.97]],
-        [[0.55, 1.14], [0.4, 1.2], [0.25, 1.1], [0.12, 1.25], [0.09, 1.6]],
-        [[0.52, 1.12], [0.42, 0.9], [0.3, 0.7], [0.2, 0.45], [0.12, 0.28]],
-        [[0.98, 1.1], [1.04, 0.85], [1.03, 0.55], [1.06, 0.3]],
+        [[0.66, 0.96, 0.1], [0.58, 1.14], [0.5, 1.4], [0.35, 1.65], [0.2, 1.95], [0.1, 2.15]],
+        [[0.75, 0.96, 0.1], [0.75, 1.14], [0.78, 1.45], [0.7, 1.7], [0.62, 1.88]],
+        [[0.85, 0.96, 0.1], [0.92, 1.14], [1.0, 1.4], [1.06, 1.62], [1.25, 1.7], [1.45, 1.655], [1.7, 1.55], [1.9, 1.42], [2.1, 1.3], [2.3, 1.19], [2.5, 1.07], [2.72, 0.97]],
+        [[0.62, 0.96, 0.1], [0.52, 1.12], [0.4, 1.2], [0.25, 1.1], [0.12, 1.25], [0.09, 1.6]],
+        [[0.6, 0.96, 0.12], [0.5, 1.0, 0.05], [0.42, 0.9], [0.3, 0.7], [0.2, 0.45], [0.12, 0.28]],
+        [[0.9, 0.96, 0.12], [0.99, 1.0, 0.05], [1.04, 0.85], [1.03, 0.55], [1.06, 0.3]],
         [[1.02, 1.5], [0.92, 1.72], [0.86, 1.86]],
         [[1.85, 1.45], [1.9, 1.15], [1.95, 0.85], [2.05, 0.6]],
         [[2.3, 1.19], [2.36, 0.95], [2.45, 0.72]],
         [[0.3, 1.72], [0.42, 1.95], [0.5, 2.03]],
       ];
       for (const v of vines) for (let i = 0; i < v.length - 1; i++) {
-        const [t0, h0] = v[i], [t1, h1] = v[i + 1], len = Math.hypot(t1 - t0, h1 - h0), n = Math.max(1, Math.round(len / 0.13));
-        B.beam(M.leafSolid, wp(t0, h0), wp(t1, h1), 0.012, 0.012);
+        const [t0, h0, o0 = 0.014] = v[i], [t1, h1, o1 = 0.014] = v[i + 1], len = Math.hypot(t1 - t0, h1 - h0), n = Math.max(1, Math.round(len / 0.13));
+        B.beam(M.leafSolid, wp(t0, h0, o0), wp(t1, h1, o1), 0.012, 0.012);
         for (let k = 0; k < n; k++) {
           const f = (k + 0.5) / n, t = t0 + (t1 - t0) * f + (R() - 0.5) * 0.06, h = h0 + (h1 - h0) * f + (R() - 0.5) * 0.06;
-          const overMirror = t > 1.1 && t < 1.8 && h > 1.5, p = wp(t, h, 0.04);
+          const overMirror = t > 1.1 && t < 1.8 && h > 1.5, p = wp(t, h, 0.04 + (o0 + o1) / 2 - 0.014);
           at(p[0], p[1], p[2]).blob(R() < 0.5 ? M.leaf : M.leafLight, 0, 0, 0, overMirror ? 0.045 : 0.065 + R() * 0.03);
         }
       }

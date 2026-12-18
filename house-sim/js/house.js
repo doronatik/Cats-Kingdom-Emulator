@@ -271,8 +271,11 @@ export function buildHouse(B, M) {
   // stair well is open on the first floor. At the attic the landing keeps a solid guard.
   const xG = 3.9; // the attic landing covers the north flight up to here
   const PS = { plus: int, minus: int, edge: int };
-  const sL1 = XL - xStartL;
-  B.panel([xStartL, SP], [XL, SP], 0.1, [[0, 0], [sL1, 0], [sL1, hLand2 + 0.03], [0, L1 + r2 + 0.03]], PS);
+  // The flight from the lobby to the attic starts three treads further east than the flight below it, so the
+  // door of the north-east bedroom stays clear; the three risers are made up by a stepped turn (four platforms).
+  const xStartU = xStartL + 3 * TR, hU = (k) => L1 + k * r2;
+  const sL1 = XL - xStartL, sU = xStartU - xStartL;
+  B.panel([xStartL, SP], [XL, SP], 0.1, [[0, 0], [sL1, 0], [sL1, hU(6) + 0.03], [sU, hU(1) + 0.03], [sU, L1 + 0.03], [0, L1 + 0.03]], PS);
   B.panel([xTopU, SP], [xG, SP], 0.1, [[0, L2 - SLAB], [xG - xTopU, L2 - SLAB], [xG - xTopU, L2 + 0.95], [0, L2 + 0.95]], PS);
   // railing: timber handrail on slim iron balusters; zb / zh = foot and handrail height at x
   const railing = (xa, xb, y, zb, zh) => {
@@ -284,10 +287,12 @@ export function buildHouse(B, M) {
     B.beam(M.woodDark, [xa, y, zh(xa)], [xb, y, zh(xb)], 0.055, 0.05);
   };
   const post = (x, y, z0, z1) => { B.box(x - 0.035, x + 0.035, y - 0.035, y + 0.035, z0, z1, M.woodDark); };
-  const nose1 = (x) => L1 + r2 + ((x - xStartL) / TR) * r2; // nosing line of the flight from the lobby
+  const nose1 = (x) => L1 + r2 + ((x - xStartU) / TR) * r2; // nosing line of the flight from the lobby
   const nose2 = (x) => hLand2 + r2 + ((XL - x) / TR) * r2; // nosing line of the return flight to the attic
-  railing(xStartL + 0.035, XL - 0.035, SP, (x) => nose1(x) + 0.02, (x) => nose1(x) + 0.92);
-  post(xStartL + 0.035, SP, L1 + r2, nose1(xStartL) + 0.97);
+  railing(xStartU + 0.035, XL - 0.035, SP, (x) => nose1(x) + 0.02, (x) => nose1(x) + 0.92);
+  post(xStartU + 0.035, SP, L1, nose1(xStartU) + 0.97);
+  railing(xTopU + 0.035, xStartU + 0.035, SP, () => L1 + 0.03, () => L1 + 0.92);   // level guard beside the well of the flight below
+  post(xTopU + 0.035, SP, L1, L1 + 0.97);
   post(XL - 0.035, SP, hLand2, hLand2 + 1.1);
   railing(XL - 0.035, xG, SP + 0.08, (x) => nose2(x) - r2, (x) => nose2(x) + 0.92);
   post(XL - 0.035, SP + 0.08, hLand2, hLand2 + 1.1);
@@ -302,14 +307,28 @@ export function buildHouse(B, M) {
   B.beam(M.woodDark, [XL, SP + 0.09, hLand1 + 0.9], [xTopU, SP + 0.09, L1 + 0.9], 0.045, 0.045);
 
   // ---- stairs first -> attic (same footprint, stacked)
-  flight(B, M, xStartL, 1, 4.5, 5.4, L1, 9, r2, TR);
-  B.box(XL, 6.0, 4.5, 6.3, hLand2 - 0.2, hLand2, M.paint, { top: false });
-  B.box(XL - 0.025, 6.0, 4.5, 6.3, hLand2, hLand2 + 0.035, M.wood);
-  B.floor(XL, 6.05, 4.45, 6.35, hLand2 + 0.035);
+  flight(B, M, xStartU, 1, 4.5, 5.4, L1, 6, r2, TR);
+  { // winders: four wedge treads fanning around the end of the spine
+    const C = [XL, SP], cs = [[XL, 4.5], [6.0, 4.5], [6.0, SP], [6.0, 6.3], [XL, 6.3]];
+    for (let i = 0; i < 4; i++) {
+      const k = 6 + i, tri = [C, cs[i], cs[i + 1]];
+      B.prism(tri, hU(6) - 0.2, hU(k), { bottom: M.paint, side: M.paint });
+      B.prism(tri, hU(k), hU(k) + 0.035, { top: M.wood, side: M.wood });
+    }
+    // walking surface: 0.1 m cells, each at the height of the wedge its centre lies on
+    const sector = (x, y) => { const dx = x - XL, dy = y - SP; return dy < 0 ? (-dy * 0.8 > dx * (SP - 4.5) ? 0 : 1) : (dy * 0.8 > dx * (6.3 - SP) ? 3 : 2); };
+    for (let j = 0; j < 18; j++) {
+      const y0 = 4.5 + j * 0.1, yc = y0 + 0.05; let i0 = 0;
+      for (let i = 1; i <= 8; i++) {
+        if (i < 8 && sector(XL + i * 0.1 + 0.05, yc) === sector(XL + i0 * 0.1 + 0.05, yc)) continue;
+        B.floor(XL + i0 * 0.1, XL + i * 0.1 + (i === 8 ? 0.05 : 0), y0 - (j === 0 ? 0.05 : 0), y0 + 0.1 + (j === 17 ? 0.05 : 0), hU(6 + sector(XL + i0 * 0.1 + 0.05, yc)) + 0.035);
+        i0 = i;
+      }
+    } }
   flight(B, M, XL, -1, 5.5, 6.3, hLand2, 8, r2, TR);
   B.beam(M.woodDark, [xG, SP + 0.09, nose2(xG) + 0.9 - r2], [xTopU, SP + 0.09, L2 + 0.9], 0.045, 0.045);
 
-  const hole = [[xStartL, 4.5], [6.0, 4.5], [6.0, 6.3], [xTopU, 6.3], [xTopU, SP], [xStartL, SP]];
+  const hole = [[xStartU, 4.5], [6.0, 4.5], [6.0, 6.3], [xTopU, 6.3], [xTopU, SP], [xStartU, SP]];
 
   // =========================================================== FIRST FLOOR
   const f0 = L1 - SLAB, f1 = L2 - SLAB; // 2.85 .. 5.80
@@ -319,7 +338,8 @@ export function buildHouse(B, M) {
   B.box(xStartL, 6.0, 4.5, 4.51, f0, L1, int);
   B.box(xTopU, 6.0, 6.29, 6.3, f0, L1, int);
   B.box(xTopU, xTopU + 0.01, SP, 6.3, f0, L1, int);
-  B.box(xStartL, xStartL + 0.01, 4.5, SP, f0, L1 - 0.2, int);
+  B.box(xStartU, xStartU + 0.01, 4.5, SP, f0, L1 - 0.2, int);
+  B.floor(xStartL, xStartU, 4.5, SP, L1);
   B.floor(-1.0, xStartL, 0, 9.7, L1);
   B.floor(xStartL, 6.4, 0, 4.5, L1);
   B.floor(xStartL, xTopU, SP, 6.3, L1);
