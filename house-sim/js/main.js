@@ -13,6 +13,7 @@ import { buildSite, ZA, ZB, ARC, NW, NE, SE } from './site.js';
 import { buildFurniture } from './furniture.js';
 import { buildNeighbor } from './neighbor.js';
 import { Player } from './player.js';
+import { buildCats } from './cats.js';
 
 const $ = (id) => document.getElementById(id);
 const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1;
@@ -39,6 +40,7 @@ buildSite(B, M);
 buildFurniture(B, M);
 buildNeighbor(B, M);
 B.build(scene);
+const updateCats = buildCats(scene);
 
 // ------------------------------------------------------------------ sky, sun, ambient
 const sky = new Sky();
@@ -237,6 +239,7 @@ $('btn-time').addEventListener('click', () => setTime(tod + 1));
 $('btn-map').addEventListener('click', () => toggle('mapwrap'));
 $('btn-help').addEventListener('click', () => toggle('help'));
 $('btn-full').addEventListener('click', fullscreen);
+$('btn-reload').addEventListener('click', () => reload());
 $('btn-run').addEventListener('click', () => { runLock = !runLock; $('btn-run').classList.toggle('on', runLock); });
 $('help').addEventListener('click', () => $('help').classList.add('hidden'));
 $('start').addEventListener('click', () => {
@@ -407,16 +410,55 @@ function tick() {
       }
     }
   }
+  updateCats(now / 1000, camera.position);
   if (composer) composer.render(dt); else renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }
 
 // state survives a republish while the page is open
 const hot = self.claude?.hot;
+
+// reload: fetch the files afresh (past the browser cache) and come back to the same spot
+const KEEP = 'house-sim:state';
+const FILES = [location.href.split(/[?#]/)[0], ...['main', 'geo', 'materials', 'house', 'site', 'kit', 'furniture', 'player', 'neighbor', 'cats'].map((n) => new URL(`./${n}.js`, import.meta.url).href)];
+let reloading = false;
+async function reload() {
+  if (reloading) return;
+  reloading = true;
+  $('loading').textContent = 'טוען גרסה חדשה…'; $('loading').classList.remove('hidden');
+  try { sessionStorage.setItem(KEEP, JSON.stringify({ x: player.x, y: player.y, feet: player.feet, yaw: player.yaw, pitch: player.pitch, tod, started, at: Date.now() })); } catch {}
+  try { await Promise.all(FILES.map((f) => fetch(f, { cache: 'reload' }).catch(() => null))); } catch {}
+  location.reload();
+}
+function kept() {
+  try { const d = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); sessionStorage.removeItem(KEEP); return d && Date.now() - d.at < 120000 ? d : null; } catch { return null; }
+}
+// while the page is open, look for a newly deployed version and load it by itself
+async function stamp() {
+  const r = await Promise.all(FILES.map((f) => fetch(f, { method: 'HEAD', cache: 'no-store' }).then((x) => (x.ok ? (x.headers.get('etag') || '').replace(/^W\//, '') + (x.headers.get('last-modified') || '') : '')).catch(() => '')));
+  return r.every((v) => v) ? r.join('|') : '';
+}
+function watchVersion() {
+  let base = '', seen = '';
+  const check = async () => {
+    if (reloading || document.visibilityState !== 'visible') return;
+    const s = await stamp();
+    if (!s) return;
+    if (!base) { base = s; return; }
+    if (s === base) { seen = ''; return; }
+    if (s === seen) reload(); else seen = s; // the same new version twice in a row = the deploy has settled
+  };
+  check();
+  setInterval(check, 20000);
+  document.addEventListener('visibilitychange', check);
+}
+
 function boot(d) {
+  if (!(d && typeof d.x === 'number')) { d = kept(); if (d?.started) { started = true; $('intro').classList.add('hidden'); document.body.classList.add('started'); } }
   if (d && typeof d.x === 'number') { player.x = d.x; player.y = d.y; player.feet = d.feet; player.yaw = d.yaw; player.pitch = d.pitch; camFeet = d.feet; setTime(d.tod | 0); }
   $('loading').classList.add('hidden');
   requestAnimationFrame(tick);
+  if (!hot) watchVersion();
 }
 hot?.snapshot?.(() => ({ x: player.x, y: player.y, feet: player.feet, yaw: player.yaw, pitch: player.pitch, tod }));
 if (hot?.ready) hot.ready(boot); else boot(hot?.data ?? {});

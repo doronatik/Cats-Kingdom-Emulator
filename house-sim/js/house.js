@@ -245,14 +245,9 @@ export function buildHouse(B, M) {
     // too low to stand under the first treads next to the landing (a cupboard stands there)
     B.collide(4.5, XL, SP, 6.3, 0, 1.5, true);
   }
-  // living-room side: wall that rises with the first flight, full height beside the landing
-  {
-    const sL = XL - xStartL; // 2.16
-    const gA = r1 + 0.95, gB = hLand1 + 0.95, hW = 1.7;
-    const sK = ((hW - gA) / (gB - gA)) * sL;
-    B.panel([xStartL, 4.45], [6.0, 4.45], 0.1, [[0, 0], [6.0 - xStartL, 0], [6.0 - xStartL, g1], [sL, g1], [sL, gB], [sK, hW], [0, hW]], { plus: int, minus: int, edge: int });
-    B.collide(xStartL, 6.0, 4.4, 4.5, 0, g1, true);
-  }
+  // living-room side: a solid full-height wall, so the living room cannot be seen from the flight
+  B.panel([xStartL, 4.45], [6.0, 4.45], 0.1, [[0, 0], [6.0 - xStartL, 0], [6.0 - xStartL, g1], [0, g1]], { plus: int, minus: int, edge: int });
+  B.collide(xStartL, 6.0, 4.4, 4.5, 0, g1, true);
   // spine between the flights: a solid wall up to the string of the flight that climbs from the
   // first-floor lobby; that flight and the return flight above it only have a railing, so the
   // stair well is open on the first floor. At the attic the landing keeps a solid guard.

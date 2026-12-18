@@ -55,7 +55,6 @@ export function buildFurniture(B, M) {
   // =========================================================== GROUND FLOOR
   // ---- living room
   sofa(at(4.4, 1.25, 0, S), M, 2.35, M.fabricGrey, [M.fabricMustard, M.fabricBlue]);
-  cat(at(5.05, 1.2, 0.5, 0.5), M, M.catOrange, 'sleep');
   armchair(at(2.95, 2.0, 0, 2.4), M, M.fabricGreen);
   B.rug(M.rug1, 3.15, 5.65, 1.8, 3.65, 0.012);
   { // two round coffee tables: oak, and a smaller black one
@@ -149,6 +148,7 @@ export function buildFurniture(B, M) {
   B.box(4.5, 5.2, 5.5, 6.3, 0.9, 0.93, M.counter);
   B.box(4.52, 5.2, 5.52, 6.28, 0, 0.06, M.black);
   plant(at(4.85, 5.85, 0.93), M, 0.3, 'small');
+  B.collide(1.42, 2.0, 7.75, 8.62, 0, 0.4); // the cat eating by the fridge (model in cats.js)
   // ---- guest WC
   toilet(at(0.68, 9.15, 0, N));
   { const F = at(0.4, 8.25, 0, E); basin(F, 0.36, false); F.cyl(M.chrome, 0, 0.1, 0.4, 0.8, 0.02, 8); }
@@ -215,7 +215,6 @@ export function buildFurniture(B, M) {
 
   // ---- bedroom (south-west)
   bed(at(0.25, 9.0, L1, W), M, 0.9, 2.0, M.fabricBlue, M.woodLight);
-  cat(at(0.5, 9.0, L1 + 0.56, 1.2), M, M.catBlack, 'sleep');
   { const F = at(-0.48, 7.65, L1, W);           // desk under the two west windows
     F.box(M.woodLight, -0.65, 0.65, -0.28, 0.28, 0.72, 0.75);
     for (const [x, y] of [[-0.6, -0.24], [0.6, -0.24], [-0.6, 0.24], [0.6, 0.24]]) F.box(M.woodLight, x - 0.02, x + 0.02, y - 0.02, y + 0.02, 0, 0.72);

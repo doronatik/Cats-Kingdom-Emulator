@@ -188,9 +188,10 @@ export function buildSite(B, M) {
   // gas cylinders niche + wheeled bin by the street wall
   { const wm = M.plaster;
     const wl = (x0, x1, y0, y1, h = 0.55) => { B.box(x0, x1, y0, y1, ZB, h, wm); B.box(x0 - 0.02, x1 + 0.02, y0 - 0.02, y1 + 0.02, h, h + 0.04, M.coping); B.collide(x0, x1, y0, y1, -1, h, true); };
-    wl(-1.72, -1.6, -1.05, -0.05); wl(-1.6, -0.62, -1.05, -0.95); wl(-0.74, -0.62, -0.95, -0.05); wl(-2.6, -1.72, -0.17, -0.05);
-    for (const x of [-1.35, -0.98]) { B.cyl(M.steel, x, -0.62, ZB, 0.25, 0.16, 16); B.cyl(M.steel, x, -0.62, 0.25, 0.33, 0.09, 12, 0.05); B.cyl(M.brass, x, -0.62, 0.33, 0.4, 0.03, 8); }
-    B.collide(-1.6, -0.74, -0.95, -0.4, -1, 0.4);
+    wl(-1.72, -1.6, -1.05, -0.05); wl(-2.6, -1.72, -0.17, -0.05);
+    // the two gas cylinders stand in the south-west corner of the entry court, against the wall
+    for (const x of [-3.5, -3.13]) { B.cyl(M.steel, x, 1.34, ZB, 0.25, 0.16, 16); B.cyl(M.steel, x, 1.34, 0.25, 0.33, 0.09, 12, 0.05); B.cyl(M.brass, x, 1.34, 0.33, 0.4, 0.03, 8); }
+    B.collide(-3.67, -2.96, 1.17, 1.52, -1, 0.4);
     const F = frame(B, -2.15, -0.65, ZB, 0);
     F.box(M.plasticGreen, -0.3, 0.3, -0.35, 0.35, 0.12, 1.0); F.box(M.plasticGreen, -0.33, 0.33, -0.38, 0.38, 1.0, 1.07);
     F.cyl(M.black, -0.3, 0.3, 0.0, 0.2, 0.1, 10); F.cyl(M.black, 0.3, 0.3, 0, 0.2, 0.1, 10);
