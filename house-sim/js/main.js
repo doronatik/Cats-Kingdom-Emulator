@@ -11,6 +11,7 @@ import { makeMaterials } from './materials.js';
 import { buildHouse, ceilingAt, L1, L2 } from './house.js';
 import { buildSite, ZA, ZB, ARC, NW, NE, SE } from './site.js';
 import { buildFurniture } from './furniture.js';
+import { buildTwin } from './twin.js';
 import { Player } from './player.js';
 
 const $ = (id) => document.getElementById(id);
@@ -36,6 +37,7 @@ const B = new Builder();
 buildHouse(B, M);
 buildSite(B, M);
 buildFurniture(B, M);
+buildTwin(B, M);
 B.build(scene);
 
 // ------------------------------------------------------------------ sky, sun, ambient
@@ -74,7 +76,7 @@ const TOD = [
   { name: 'לילה', az: -40, el: 38, sun: 0x9fb4e0, si: 0.22, hemi: 0.14, env: 0.05, sky: 0.03, exp: 0.95, lamp: 1.9, turb: 2, ray: 0.2, night: true },
 ];
 // glossy things that should mirror the sky strongly even though the ambient share of it is kept low
-const SHINY = [[M.glass, 1.6], [M.carPaint, 0.6], [M.carPaint2, 0.6], [M.carPaint3, 0.6], [M.carGlass, 2.2], [M.water, 4], [M.solar, 3]];
+const SHINY = [[M.glass, 1.6], [M.carPaint, 0.6], [M.carPaint2, 0.6], [M.carPaint3, 0.6], [M.carGlass, 2.2], [M.glassDark, 2.2], [M.water, 4], [M.solar, 3]];
 let tod = 0;
 const lampPool = [];
 for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffdfb8, 0, 9.5, 1.7); scene.add(l); lampPool.push(l); }

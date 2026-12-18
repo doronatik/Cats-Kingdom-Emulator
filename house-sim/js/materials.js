@@ -579,6 +579,7 @@ export function makeMaterials(renderer) {
   M.carPaint = std({ color: 0x7c141b, roughness: 0.28, metalness: 0.35 });
   M.carPaint2 = std({ color: 0xaeb4ba, roughness: 0.3, metalness: 0.5 });
   M.carPaint3 = std({ color: 0x2b3a4a, roughness: 0.3, metalness: 0.45 });
+  M.glassDark = std({ color: 0x1b262d, roughness: 0.06, metalness: 0.55 });
   M.carGlass = std({ color: 0x10161b, roughness: 0.05, metalness: 0.6 });
   M.tailLight = std({ color: 0x7a0d10, emissive: 0x400000, roughness: 0.3 });
   M.headLight = std({ color: 0xf4f6f8, emissive: 0x555555, roughness: 0.1 });

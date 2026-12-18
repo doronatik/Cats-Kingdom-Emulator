@@ -10,6 +10,25 @@ export const ZB = -0.65; // street / parking / entry path level (44.55)
 export const NW = [-0.6, -3.0], NE = [11.8, -3.0], SE = [10.85, 9.7], SW = [-5.33, 9.7];
 export const ARC = [[-5.33, 9.7], [-5.14, 7.1], [-4.9, 5.2], [-4.53, 3.27], [-4.33, 2.4], [-4.04, 1.47], [-3.18, -0.06], [-2.31, -1.15], [-0.6, -3.0]];
 
+// stone (or plaster) boundary wall with a slatted fence on top
+export function fenceRun(B, M, a, b, zBase, zTop, opt = {}) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), rot = Math.atan2(dy, dx);
+  const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
+  const g0 = opt.ground ?? -1.0;
+  const wallMat = opt.mat || M.stone;
+  B.obox(cx, cy, len + 0.2, 0.2, g0, zBase, rot, wallMat);
+  B.obox(cx, cy, len + 0.26, 0.28, zBase, zBase + 0.05, rot, M.coping);
+  if (zTop > zBase + 0.1) {
+    const n = Math.max(1, Math.round(len / 1.6));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n; B.obox(a[0] + dx * t, a[1] + dy * t, 0.06, 0.06, zBase + 0.05, zTop + 0.03, rot, M.alu);
+    }
+    const slat = opt.slat || M.deck;
+    for (let z = zBase + 0.1; z < zTop - 0.04; z += 0.115) B.obox(cx, cy, len, 0.022, z, z + 0.09, rot, slat);
+  }
+  B.collideO(cx, cy, len + 0.2, 0.24, -1.5, Math.max(zTop, zBase) + 0.3, rot, true);
+}
+
 export function buildSite(B, M) {
   // ------------------------------------------------------------ ground
   B.box(-220, 220, -220, 220, -1.2, -0.78, M.grassFar, { bottom: false, px: false, nx: false, plus: false, minus: false });
@@ -35,7 +54,7 @@ export function buildSite(B, M) {
   B.box(-18.8, 140, -60, RN0 - 2.0, -1.0, -0.6, M.grass, { bottom: false });
   B.box(11.0, 120, -3.0, 60, -1.0, -0.14, M.grass, { bottom: false });
   B.box(0, 11.2, 9.7, 60, -1.0, -0.14, M.grass, { bottom: false });
-  B.box(-6.0, 0, 9.7, 20, -1.0, ZB, M.pavers, { bottom: false });
+  B.box(-6.3, 0, 9.7, 22.4, -1.0, ZB, M.pavers, { bottom: false });
 
   // the plot: west zone (pavers, 44.55) and garden zone (lawn, 45.10)
   B.prism([[-0.6, -3], [1.75, -3], [1.75, 9.7], ...ARC.slice(0, -1)], -1.0, ZB, { top: M.pavers, side: M.concrete, bottom: null });
@@ -176,23 +195,7 @@ export function buildSite(B, M) {
     F.collide(-0.33, 0.33, -0.38, 0.38, 0, 1.07); }
 
   // ------------------------------------------------------------ boundary walls + fence
-  const fence = (a, b, zBase, zTop, opt = {}) => {
-    const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), rot = Math.atan2(dy, dx);
-    const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
-    const g0 = opt.ground ?? -1.0;
-    const wallMat = opt.mat || M.stone;
-    B.obox(cx, cy, len + 0.2, 0.2, g0, zBase, rot, wallMat);
-    B.obox(cx, cy, len + 0.26, 0.28, zBase, zBase + 0.05, rot, M.coping);
-    if (zTop > zBase + 0.1) {
-      const n = Math.max(1, Math.round(len / 1.6));
-      for (let i = 0; i <= n; i++) {
-        const t = i / n; B.obox(a[0] + dx * t, a[1] + dy * t, 0.06, 0.06, zBase + 0.05, zTop + 0.03, rot, M.alu);
-      }
-      const slat = opt.slat || M.deck;
-      for (let z = zBase + 0.1; z < zTop - 0.04; z += 0.115) B.obox(cx, cy, len, 0.022, z, z + 0.09, rot, slat);
-    }
-    B.collideO(cx, cy, len + 0.2, 0.24, -1.5, Math.max(zTop, zBase) + 0.3, rot, true);
-  };
+  const fence = (a, b, zBase, zTop, opt) => fenceRun(B, M, a, b, zBase, zTop, opt);
   fence(NW, NE, 1.4, 1.95);                    // north  [46.60]
   fence(NE, SE, 1.4, 1.95);                    // east   [46.60]
   fence(SE, [6.0, 9.7], 0.8, 1.75);            // south, garden side [46.00]
@@ -248,9 +251,7 @@ export function buildSite(B, M) {
   };
   const win = (x, y, z, w, h, nx, ny) => B.picture(M.carGlass, x + nx * 0.01, y + ny * 0.01, z, w, h, nx, ny);
   // the attached southern twin
-  house(0.0, 6.4, 9.72, 19.4, 6.1, true);
-  for (const y of [11.5, 14.5, 17.3]) { win(6.4, y, 1.5, 1.2, 1.3, 1, 0); win(6.4, y, 4.6, 1.0, 1.2, 1, 0); win(0, y, 4.6, 1.0, 1.2, -1, 0); }
-  win(0, 12.2, 1.2, 1.0, 2.2, -1, 0); win(0, 16.5, 1.5, 1.8, 1.4, -1, 0);
+  // (built in twin.js as a mirror image of this house)
   // east neighbour (lot 84), houses across the street and beyond
   house(15.5, 24.5, -0.5, 9.5, 6.0, false);
   for (const y of [1.5, 4.5, 7.5]) { win(15.5, y, 1.5, 1.2, 1.3, -1, 0); win(15.5, y, 4.5, 1.0, 1.2, -1, 0); }
@@ -267,8 +268,8 @@ export function buildSite(B, M) {
     F.box(M.deck, -0.8, 0.8, -0.2, 0.2, 0.4, 0.45); F.box(M.deck, -0.8, 0.8, 0.16, 0.2, 0.45, 0.85);
     F.box(M.iron, -0.7, -0.65, -0.2, 0.2, 0, 0.4); F.box(M.iron, 0.65, 0.7, -0.2, 0.2, 0, 0.4); }
   // street trees, lamps, a parked car, neighbours' gardens
-  for (const y of [14, 24, 36, 48]) T(-5.6, y, 5.2, 1.7, M.leaf, M.leafDark, -0.68);
-  for (const [x, y] of [[13.5, 2], [13.2, 8], [18, 12], [12.5, 13.5], [8, 21], [2, 22.5], [26, -1]]) T(x, y, 4.5 + ((x * 7) % 3), 1.6 + ((y * 3) % 2) * 0.4, M.leaf, M.leafOlive, -0.14);
+  for (const y of [25.5, 37, 49]) T(-5.6, y, 5.2, 1.7, M.leaf, M.leafDark, -0.68);
+  for (const [x, y] of [[13.5, 2], [13.2, 8], [18, 12], [12.5, 13.5], [8, 20.5], [2, 25.5], [30, 1]]) T(x, y, 4.5 + ((x * 7) % 3), 1.6 + ((y * 3) % 2) * 0.4, M.leaf, M.leafOlive, -0.14);
   const streetLamp = (x, y, ax, ay) => {
     B.cyl(M.iron, x, y, -0.7, 5.2, 0.06, 8, 0.045);
     B.beam(M.iron, [x, y, 5.15], [x + ax * 1.3, y + ay * 1.3, 5.3], 0.07, 0.07);
