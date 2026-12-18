@@ -1,0 +1,416 @@
+import * as THREE from 'three';
+import { Sky } from 'three/addons/objects/Sky.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Builder, P } from './geo.js';
+import { makeMaterials } from './materials.js';
+import { buildHouse, ceilingAt, L1, L2 } from './house.js';
+import { buildSite, ZA, ZB, ARC, NW, NE, SE } from './site.js';
+import { buildFurniture } from './furniture.js';
+import { Player } from './player.js';
+
+const $ = (id) => document.getElementById(id);
+const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1;
+if (isTouch) document.body.classList.add('touch');
+
+// ------------------------------------------------------------------ renderer
+const canvas = $('view');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isTouch ? 1.5 : 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(72, 1, 0.06, 900);
+camera.rotation.order = 'YXZ';
+
+// ------------------------------------------------------------------ world
+const M = makeMaterials(renderer);
+const B = new Builder();
+buildHouse(B, M);
+buildSite(B, M);
+buildFurniture(B, M);
+B.build(scene);
+
+// ------------------------------------------------------------------ sky, sun, ambient
+const sky = new Sky();
+sky.scale.setScalar(4000);
+scene.add(sky);
+const sun = new THREE.DirectionalLight(0xffffff, 3);
+sun.castShadow = true;
+const SM = isTouch ? 2048 : 4096;
+sun.shadow.mapSize.set(SM, SM);
+Object.assign(sun.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 1, far: 110 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.03;
+scene.add(sun, sun.target);
+const hemi = new THREE.HemisphereLight(0xcfe2ff, 0x8a7a62, 0.6);
+scene.add(hemi);
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envScene = new THREE.Scene();
+const envSky = new Sky();
+envSky.scale.setScalar(4000);
+envScene.add(envSky);
+let envRT = null;
+// neutral room light for everything that is not in SHINY, so indoor gloss does not mirror the sky
+const roomEnv = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
+
+const TOD = [
+  { name: 'בוקר', az: 68, el: 27, sun: 0xfff0dc, si: 3.3, hemi: 1.0, env: 0.3, sky: 0.16, exp: 0.66, lamp: 0.5, turb: 5, ray: 1.6 },
+  { name: 'צהריים', az: -18, el: 63, sun: 0xfffaf2, si: 3.4, hemi: 1.1, env: 0.3, sky: 0.16, exp: 0.6, lamp: 0.35, turb: 4, ray: 1.1 },
+  { name: 'שקיעה', az: -84, el: 9, sun: 0xffb070, si: 2.6, hemi: 0.75, env: 0.24, sky: 0.18, exp: 0.78, lamp: 1.0, turb: 8, ray: 2.6 },
+  { name: 'לילה', az: -40, el: 38, sun: 0x9fb4e0, si: 0.22, hemi: 0.14, env: 0.05, sky: 0.03, exp: 0.95, lamp: 1.9, turb: 2, ray: 0.2, night: true },
+];
+// glossy things that should mirror the sky strongly even though the ambient share of it is kept low
+const SHINY = [[M.glass, 1.6], [M.carPaint, 2.2], [M.carPaint2, 1.6], [M.carGlass, 4], [M.water, 4], [M.solar, 3]];
+let tod = 0;
+const lampPool = [];
+for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffdfb8, 0, 9.5, 1.7); scene.add(l); lampPool.push(l); }
+const emissives = [M.lampShade, M.bulb];
+
+function setTime(i) {
+  tod = ((i % TOD.length) + TOD.length) % TOD.length;
+  const t = TOD[tod];
+  const az = (t.az * Math.PI) / 180, el = (t.el * Math.PI) / 180;
+  // azimuth measured from south (+z) towards east (+x)
+  const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+  const centre = new THREE.Vector3(3, 3, 4.5);
+  sun.position.copy(centre).addScaledVector(dir, 55);
+  sun.target.position.copy(centre);
+  sun.color.set(t.sun); sun.intensity = t.si;
+  hemi.intensity = t.hemi;
+  hemi.color.set(t.night ? 0x27324d : 0xdbe6fb); hemi.groundColor.set(t.night ? 0x14161c : 0xc4bcae);
+  for (const s of [sky, envSky]) {
+    const u = s.material.uniforms;
+    u.turbidity.value = t.turb; u.rayleigh.value = t.ray; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.8;
+    u.sunPosition.value.copy(t.night ? new THREE.Vector3(0, -1, 0) : dir);
+  }
+  if (envRT) envRT.dispose();
+  envRT = pmrem.fromScene(envScene, 0.02);
+  scene.environment = roomEnv;
+  scene.environmentIntensity = t.env;
+  for (const [m, k] of SHINY) { m.envMap = envRT.texture; m.envMapIntensity = t.sky * k; }
+  scene.background = t.night ? new THREE.Color(0x05070d) : null;
+  sky.visible = !t.night;
+  M.lampShade.emissiveIntensity = 0.5 + t.lamp * 1.1;
+  M.bulb.emissiveIntensity = 1 + t.lamp * 2.5;
+  M.glassBlock.emissiveIntensity = t.night ? 0.03 : 0.35;
+  M.screenOn.emissiveIntensity = 0.55;
+  $('tod').textContent = t.name;
+  void emissives;
+}
+
+// ------------------------------------------------------------------ doors (open when you come close)
+const doors = B.doors.map((d) => {
+  const g = new THREE.Group();
+  g.position.copy(P(d.x, d.y, d.z));
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  const w = d.w, h = d.h;
+  if (d.style === 'glass') {
+    const fr = M.alu, t = 0.045;
+    add(new THREE.BoxGeometry(w, 0.07, t), fr, w / 2, 0.035, 0); add(new THREE.BoxGeometry(w, 0.07, t), fr, w / 2, h - 0.035, 0);
+    add(new THREE.BoxGeometry(0.07, h, t), fr, 0.035, h / 2, 0); add(new THREE.BoxGeometry(0.07, h, t), fr, w - 0.035, h / 2, 0);
+    const gl = add(new THREE.BoxGeometry(w - 0.14, h - 0.14, 0.01), M.glass, w / 2, h / 2, 0); gl.castShadow = false;
+    add(new THREE.BoxGeometry(0.02, 0.14, 0.09), M.steel, w - 0.06, Math.min(1.05, h * 0.5), 0);
+  } else {
+    const mat = d.style === 'entrance' ? M.woodDark : d.style === 'steel' ? M.paintGrey : M.white;
+    add(new THREE.BoxGeometry(w, h, 0.045), mat, w / 2, h / 2, 0);
+    if (d.style === 'entrance') {
+      for (let i = 1; i < 5; i++) add(new THREE.BoxGeometry(w - 0.16, 0.012, 0.052), M.black, w / 2, (h * i) / 5, 0);
+      add(new THREE.BoxGeometry(0.03, 0.9, 0.11), M.steel, w - 0.1, 1.15, 0);
+    } else if (d.style === 'steel') {
+      add(new THREE.BoxGeometry(0.16, 0.03, 0.1), M.steel, w - 0.14, 1.05, 0);
+      add(new THREE.BoxGeometry(w - 0.1, 0.05, 0.06), M.alu, w / 2, h - 0.2, 0); add(new THREE.BoxGeometry(w - 0.1, 0.05, 0.06), M.alu, w / 2, 0.2, 0);
+    } else {
+      add(new THREE.BoxGeometry(w - 0.2, h * 0.38, 0.05), M.aluWhite, w / 2, h * 0.72, 0);
+      add(new THREE.BoxGeometry(w - 0.2, h * 0.38, 0.05), M.aluWhite, w / 2, h * 0.26, 0);
+      add(new THREE.BoxGeometry(0.13, 0.022, 0.11), M.steel, w - 0.1, 1.02, 0);
+    }
+  }
+  scene.add(g);
+  return { d, g, a: 0 };
+});
+
+// ------------------------------------------------------------------ mirrors (real planar reflections, only while you are near)
+const mirrors = (B.mirrors || []).map((m) => {
+  const r = new Reflector(new THREE.PlaneGeometry(m.w, m.h), { textureWidth: isTouch ? 384 : 768, textureHeight: isTouch ? 512 : 1024, color: 0xdfe6e8, clipBias: 0.003 });
+  r.position.copy(P(m.x, m.y, m.z));
+  r.rotation.y = Math.atan2(m.nx, m.ny);
+  scene.add(r);
+  return { m, r };
+});
+
+// ------------------------------------------------------------------ player + input
+const player = new Player(B.colliders, B.floors, ceilingAt);
+const SPOTS = {
+  gate: [-3.0, 1.9, ZB, -100, 4],
+  living: [2.3, 5.3, 0, -70, -3],
+  kitchen: [2.1, 7.0, 0, -110, -8],
+  first: [1.9, 5.3, L1, 90, -4],
+  attic: [1.5, 4.9, L2, 60, -4],
+  garden: [9.6, 3.6, ZA, 95, -2],
+  terrace: [4.6, 8.4, L2 - 0.1, 20, -4],
+};
+function go(name) { const s = SPOTS[name]; if (s) { player.place(s[0], s[1], s[2], s[3], s[4]); camFeet = player.feet; } }
+let camFeet = 0;
+go('gate');
+
+const keys = new Set();
+const joy = { x: 0, y: 0 };
+let started = false, runLock = false;
+
+addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  keys.add(e.code);
+  if (!started) return;
+  if (e.code === 'KeyM') toggle('mapwrap');
+  if (e.code === 'KeyT') setTime(tod + 1);
+  if (e.code === 'KeyH') toggle('help');
+  if (e.code === 'KeyF') fullscreen();
+  const n = { Digit1: 'gate', Digit2: 'living', Digit3: 'first', Digit4: 'attic', Digit5: 'garden', Digit6: 'terrace' }[e.code];
+  if (n) go(n);
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+});
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+const toggle = (id) => $(id).classList.toggle('hidden');
+function fullscreen() {
+  try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); } catch (e) { /* not allowed here */ }
+}
+
+// mouse look: pointer lock when the frame allows it, otherwise drag
+let locked = false;
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === canvas; document.body.classList.toggle('locked', locked); });
+const look = (dx, dy, k) => {
+  player.yaw -= dx * k;
+  player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch - dy * k));
+};
+addEventListener('mousemove', (e) => { if (locked) look(e.movementX, e.movementY, 0.0022); });
+let drag = null;
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse') {
+    if (!locked) { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) { /* drag fallback */ } }
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  } else if (!drag) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, touch: true };
+});
+addEventListener('pointermove', (e) => {
+  if (!drag || drag.id !== e.pointerId || locked) return;
+  look(e.clientX - drag.x, e.clientY - drag.y, drag.touch ? 0.0055 : 0.004);
+  drag.x = e.clientX; drag.y = e.clientY;
+});
+const endDrag = (e) => { if (drag && drag.id === e.pointerId) drag = null; };
+addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag);
+
+// touch joystick
+{ const pad = $('joy'), knob = $('knob');
+  let id = null, cx = 0, cy = 0;
+  const set = (e) => {
+    const R = 46; let dx = e.clientX - cx, dy = e.clientY - cy; const l = Math.hypot(dx, dy);
+    if (l > R) { dx *= R / l; dy *= R / l; }
+    knob.style.transform = `translate(${dx}px,${dy}px)`;
+    joy.x = dx / R; joy.y = -dy / R;
+  };
+  pad.addEventListener('pointerdown', (e) => { id = e.pointerId; const r = pad.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; pad.setPointerCapture(id); set(e); e.preventDefault(); });
+  pad.addEventListener('pointermove', (e) => { if (e.pointerId === id) set(e); });
+  const up = (e) => { if (e.pointerId === id) { id = null; joy.x = joy.y = 0; knob.style.transform = ''; } };
+  pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up);
+}
+
+// buttons
+document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { go(b.dataset.go); $('places').classList.add('hidden'); }));
+$('btn-places').addEventListener('click', () => toggle('places'));
+$('btn-time').addEventListener('click', () => setTime(tod + 1));
+$('btn-map').addEventListener('click', () => toggle('mapwrap'));
+$('btn-help').addEventListener('click', () => toggle('help'));
+$('btn-full').addEventListener('click', fullscreen);
+$('btn-run').addEventListener('click', () => { runLock = !runLock; $('btn-run').classList.toggle('on', runLock); });
+$('help').addEventListener('click', () => $('help').classList.add('hidden'));
+$('start').addEventListener('click', () => {
+  started = true;
+  $('intro').classList.add('hidden');
+  document.body.classList.add('started');
+  if (!isTouch) { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* drag fallback */ } }
+});
+
+// ------------------------------------------------------------------ minimap
+const map = $('map'), mctx = map.getContext('2d');
+const MB = { x0: -6.4, x1: 12.6, y0: -3.8, y1: 10.6 };
+function drawMap() {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  const W = map.clientWidth, H = map.clientHeight;
+  if (map.width !== W * dpr) { map.width = W * dpr; map.height = H * dpr; }
+  const s = Math.min(W / (MB.x1 - MB.x0), H / (MB.y1 - MB.y0)) * dpr;
+  const X = (x) => (x - MB.x0) * s, Y = (y) => (y - MB.y0) * s;
+  mctx.clearRect(0, 0, map.width, map.height);
+  // plot
+  mctx.beginPath();
+  [NW, NE, SE, ...ARC].forEach((p, i) => (i ? mctx.lineTo(X(p[0]), Y(p[1])) : mctx.moveTo(X(p[0]), Y(p[1]))));
+  mctx.closePath();
+  mctx.fillStyle = 'rgba(120,160,95,0.55)'; mctx.fill();
+  mctx.strokeStyle = 'rgba(255,255,255,0.7)'; mctx.lineWidth = dpr; mctx.stroke();
+  const lo = player.feet + 0.45, hi = player.feet + 1.5;
+  for (const pass of [0, 1]) for (const c of B.colliders) {
+    if (!!c.wall !== !!pass) continue;
+    if (c.z1 <= lo || c.z0 >= hi) continue;
+    if (c.cx < MB.x0 || c.cx > MB.x1 || c.cy < MB.y0 || c.cy > MB.y1) continue;
+    mctx.save();
+    mctx.translate(X(c.cx), Y(c.cy));
+    mctx.rotate(Math.atan2(c.s, c.c));
+    mctx.fillStyle = c.wall ? '#20262c' : 'rgba(150,120,90,0.75)';
+    mctx.fillRect(-c.hx * s, -Math.max(c.hy * s, c.wall ? dpr * 0.8 : 0), c.hx * 2 * s, Math.max(c.hy * 2 * s, c.wall ? dpr * 1.6 : 0));
+    mctx.restore();
+  }
+  // player
+  mctx.save();
+  mctx.translate(X(player.x), Y(player.y));
+  mctx.rotate(-player.yaw);
+  mctx.fillStyle = '#ffcf3f'; mctx.strokeStyle = '#3a2a00'; mctx.lineWidth = dpr;
+  mctx.beginPath(); mctx.moveTo(0, -7 * dpr); mctx.lineTo(4.5 * dpr, 5 * dpr); mctx.lineTo(0, 2.5 * dpr); mctx.lineTo(-4.5 * dpr, 5 * dpr); mctx.closePath();
+  mctx.fill(); mctx.stroke();
+  mctx.restore();
+}
+
+function whereAmI() {
+  const z = player.feet;
+  for (const r of B.rooms) if (player.x >= r.x0 && player.x <= r.x1 && player.y >= r.y0 && player.y <= r.y1 && z >= r.z0 && z <= r.z1) return r.name;
+  if (z > L2 - 0.6 && player.x > 2.4 && player.y > 6.4) return 'מרפסת גג';
+  if (z > 2) return '';
+  if (player.x < 0.2 && player.y > 6.6) return 'חניה מקורה';
+  if (player.x < 0 && player.y > 2.9 && player.x > -1.5 && player.y < 6.6) return 'כניסה לבית';
+  if (player.x < 1.75) return player.y > 1.7 ? 'חניה' : 'שביל כניסה';
+  if (player.x > 6.4 && player.x < 8.8 && player.y > -0.3 && player.y < 4.9) return 'פרגולה';
+  return 'גינה';
+}
+const floorName = () => (player.feet > L2 - 0.6 ? 'עליית גג' : player.feet > L1 - 0.6 ? "קומה א'" : player.feet > 1.0 ? 'מדרגות' : 'קומת קרקע');
+
+// ------------------------------------------------------------------ ambient occlusion (dropped automatically on slow devices)
+let composer = null, gtao = null;
+if (!new URLSearchParams(location.search).has('noao')) {
+  try {
+    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+    composer = new EffectComposer(renderer, rt);
+    composer.addPass(new RenderPass(scene, camera));
+    gtao = new GTAOPass(scene, camera, 4, 4);
+    gtao.updateGtaoMaterial({ radius: 0.55, distanceExponent: 1.3, thickness: 1.2, scale: 1.25, samples: isTouch ? 8 : 16, distanceFallOff: 1, screenSpaceRadius: false });
+    gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, radiusExponent: 1.5, rings: 2, samples: 16 });
+    gtao.blendIntensity = 1;
+    // see-through and far things must not occlude
+    const over = gtao._overrideVisibility.bind(gtao);
+    gtao._overrideVisibility = function () {
+      over();
+      const cache = this._visibilityCache;
+      scene.traverse((o) => { if (o.visible && (o === sky || o.isReflector || (o.isMesh && o.material && o.material.transparent))) { o.visible = false; cache.push(o); } });
+    };
+    composer.addPass(gtao);
+    composer.addPass(new OutputPass());
+  } catch (e) { composer = null; }
+}
+
+// ------------------------------------------------------------------ resize + loop
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false);
+  if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); }
+  camera.aspect = w / h;
+  camera.fov = w < h ? 82 : 72;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+setTime(0);
+
+let lastT = performance.now();
+let frame = 0, expNow = 0.6;
+const dbg = { free: null };
+const perf = { t: 0, n: 0, level: 0 };
+function tick() {
+  const now = performance.now();
+  const rawDt = (now - lastT) / 1000; lastT = now;
+  const dt = Math.min(0.05, rawDt);
+  frame++;
+  if (started) {
+    let f = joy.y, s = joy.x;
+    if (keys.has('KeyW') || keys.has('ArrowUp')) f += 1;
+    if (keys.has('KeyS') || keys.has('ArrowDown')) f -= 1;
+    if (keys.has('KeyD')) s += 1;
+    if (keys.has('KeyA')) s -= 1;
+    if (keys.has('ArrowLeft')) player.yaw += 1.9 * dt;
+    if (keys.has('ArrowRight')) player.yaw -= 1.9 * dt;
+    const run = runLock || keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(joy.x, joy.y) > 0.97;
+    player.update(dt, f, s, run);
+  }
+  camFeet += (player.feet - camFeet) * Math.min(1, dt * 13);
+  camera.position.set(player.x, camFeet + (player.eyeZ - player.feet), player.y);
+  camera.rotation.set(player.pitch, player.yaw, 0);
+  if (dbg.free) { camera.position.copy(P(...dbg.free.pos)); camera.lookAt(P(...dbg.free.look)); }
+
+  // doors
+  for (const o of doors) {
+    const d = o.d;
+    const near = Math.hypot(player.x - d.cx, player.y - d.cy) < 1.75 && Math.abs(player.feet - d.z) < 1.3;
+    const target = near ? 1 : 0;
+    o.a += (target - o.a) * Math.min(1, dt * (near ? 5 : 3));
+    o.g.rotation.y = -(d.a0 + d.swing * o.a * 1.75);
+  }
+  // nearest lamps get the real lights
+  if (frame % 6 === 1) {
+    const t = TOD[tod];
+    const list = B.lamps.map((l) => ({ l, d: Math.hypot(l.x - player.x, l.y - player.y) + Math.abs(l.z - 1.6 - player.feet - 1) * 2.2 })).sort((a, b) => a.d - b.d);
+    lampPool.forEach((pl, i) => {
+      const e = list[i];
+      if (!e || e.d > 13) { pl.userData.target = 0; return; }
+      const same = pl.userData.lamp === e.l;
+      if (!same) { pl.userData.lamp = e.l; pl.position.copy(P(e.l.x, e.l.y, e.l.z - (e.l.kind === 'spot' ? 0.25 : 0.75))); pl.intensity = 0; }
+      pl.userData.target = 5.5 * e.l.power * t.lamp * Math.max(0, Math.min(1, (13 - e.d) / 5));
+    });
+    $('room').textContent = whereAmI();
+    $('floor').textContent = floorName();
+    if (!$('mapwrap').classList.contains('hidden')) drawMap();
+  }
+  for (const pl of lampPool) pl.intensity += ((pl.userData.target || 0) - pl.intensity) * Math.min(1, dt * 4);
+
+  // eye adaptation: brighter exposure indoors
+  const inside = player.x > -1 && player.x < 6.4 && player.y > 0 && player.y < 9.7 && !(player.feet > L2 - 0.6 && player.x > 2.4 && player.y > 6.4) && !(player.feet < 1 && player.x < 0);
+  const want = TOD[tod].exp * (inside ? (TOD[tod].night ? 1.0 : 1.5) : 1);
+  expNow += (want - expNow) * Math.min(1, dt * 2.2);
+  renderer.toneMappingExposure = expNow;
+  for (const o of mirrors) {
+    const m = o.m;
+    o.r.visible = Math.abs(m.z - 1.5 - player.feet) < 1.2 && Math.hypot(m.x - player.x, m.y - player.y) < 5.5 && (player.x - m.x) * m.nx + (player.y - m.y) * m.ny > 0.05;
+  }
+
+  // quality governor: if the device cannot keep up, drop the costly extras one by one
+  if (started && document.visibilityState === 'visible' && rawDt < 0.5) {
+    perf.t += rawDt; perf.n++;
+    if (perf.n >= 80) {
+      const fps = perf.n / perf.t; perf.t = 0; perf.n = 0;
+      if (fps < 26 && perf.level < 3) {
+        perf.level++;
+        if (perf.level === 1) composer = null;
+        else if (perf.level === 2) { renderer.setPixelRatio(1); resize(); }
+        else { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+      }
+    }
+  }
+  if (composer) composer.render(dt); else renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+
+// state survives a republish while the page is open
+const hot = self.claude?.hot;
+function boot(d) {
+  if (d && typeof d.x === 'number') { player.x = d.x; player.y = d.y; player.feet = d.feet; player.yaw = d.yaw; player.pitch = d.pitch; camFeet = d.feet; setTime(d.tod | 0); }
+  $('loading').classList.add('hidden');
+  requestAnimationFrame(tick);
+}
+hot?.snapshot?.(() => ({ x: player.x, y: player.y, feet: player.feet, yaw: player.yaw, pitch: player.pitch, tod }));
+if (hot?.ready) hot.ready(boot); else boot(hot?.data ?? {});
+
+// debugging / automated checks
+window.__sim = { dbg, player, go, setTime, TOD, hemi, sun, M, scene, camera, renderer, B, start: () => $('start').click() };

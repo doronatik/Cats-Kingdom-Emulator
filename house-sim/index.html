@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>סיור תלת־ממדי בבית</title>
+<meta name="claude:search" content="A first-person 3D walkthrough of a three-storey house and its fenced garden, modelled from architectural floor plans. Walk freely with the keyboard and mouse or a touch joystick through the furnished rooms, up the stairs to the attic and roof terrace, and around the yard. Realistic lighting with a time-of-day switch, a minimap and quick jumps between floors. Also known as a virtual house tour or 3D home simulation; the interface is in Hebrew.">
+<style>
+  :root { --ink:#f4f1ea; --glass:rgba(22,26,30,.62); --line:rgba(255,255,255,.16); --accent:#ffcf3f; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; overflow:hidden; background:#0d1114; color:var(--ink);
+    font-family:"Segoe UI","Heebo","Arial Hebrew",Arial,sans-serif; user-select:none; -webkit-user-select:none; touch-action:none; }
+  #view { position:fixed; inset:0; width:100%; height:100%; display:block; outline:none; }
+  .hidden { display:none !important; }
+  .panel { background:var(--glass); border:1px solid var(--line); border-radius:12px; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+  #hud { position:fixed; top:12px; right:12px; padding:8px 14px; min-width:128px; pointer-events:none; opacity:0; transition:opacity .4s; }
+  body.started #hud, body.started #bar, body.started #mapwrap, body.started #cross { opacity:1; }
+  #room { font-size:17px; font-weight:600; min-height:1.3em; }
+  #floor { font-size:12px; opacity:.75; margin-top:1px; }
+  #bar { position:fixed; top:12px; left:12px; display:flex; gap:6px; opacity:0; transition:opacity .4s; flex-wrap:wrap; max-width:calc(100vw - 180px); direction:ltr; }
+  button { font:inherit; color:var(--ink); cursor:pointer; }
+  #bar button { background:var(--glass); border:1px solid var(--line); border-radius:10px; padding:8px 11px; font-size:13px; backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
+  #bar button:hover, #places button:hover { background:rgba(60,68,76,.8); }
+  #bar button.on { border-color:var(--accent); color:var(--accent); }
+  #btn-run { display:none; } body.touch #btn-run { display:block; } body.touch #btn-full { display:none; }
+  #places { position:fixed; top:56px; left:12px; padding:6px; display:grid; gap:4px; width:170px; z-index:5; }
+  #places button { background:transparent; border:0; border-radius:8px; padding:9px 10px; text-align:right; font-size:14px; }
+  #mapwrap { position:fixed; left:12px; bottom:12px; padding:6px; opacity:0; transition:opacity .4s; pointer-events:none; }
+  #map { width:228px; height:173px; display:block; }
+  body.touch #mapwrap { left:auto; right:12px; bottom:auto; top:74px; } body.touch #map { width:152px; height:115px; }
+  #cross { position:fixed; left:50%; top:50%; width:5px; height:5px; margin:-2.5px; border-radius:50%; background:rgba(255,255,255,.55); box-shadow:0 0 0 1px rgba(0,0,0,.35); opacity:0; pointer-events:none; }
+  #joy { position:fixed; left:22px; bottom:26px; width:132px; height:132px; border-radius:50%; background:rgba(20,24,28,.34); border:1px solid rgba(255,255,255,.28); display:none; touch-action:none; }
+  #knob { position:absolute; left:50%; top:50%; width:54px; height:54px; margin:-27px; border-radius:50%; background:rgba(255,255,255,.5); }
+  body.touch.started #joy { display:block; }
+  #intro, #help, #loading { position:fixed; inset:0; display:grid; place-items:center; background:rgba(10,13,16,.72); z-index:10; padding:18px; }
+  #loading { background:#0d1114; z-index:20; font-size:16px; }
+  .card { max-width:520px; width:100%; padding:26px 26px 22px; text-align:right; }
+  .card h1 { margin:0 0 6px; font-size:26px; font-weight:700; }
+  .card p { margin:0 0 14px; line-height:1.55; opacity:.88; font-size:15px; }
+  .keys { display:grid; grid-template-columns:auto 1fr; gap:7px 14px; font-size:14px; margin:0 0 18px; align-items:center; }
+  kbd { direction:ltr; display:inline-block; background:rgba(255,255,255,.12); border:1px solid var(--line); border-bottom-width:2px; border-radius:6px; padding:2px 7px; font:12px ui-monospace,Menlo,Consolas,monospace; white-space:nowrap; }
+  .only-touch { display:none; } body.touch .only-touch { display:contents; } body.touch .only-desk { display:none; }
+  #start { background:var(--accent); color:#231a00; border:0; border-radius:10px; padding:12px 26px; font-size:17px; font-weight:700; }
+  .note { font-size:12px; opacity:.6; margin-top:12px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="view" tabindex="0"></canvas>
+
+<div id="hud" class="panel"><div id="room"></div><div id="floor"></div></div>
+<div id="bar">
+  <button id="btn-places" title="מעבר מהיר">📍 מעבר מהיר</button>
+  <button id="btn-time" title="שעה ביום">☀ <span id="tod"></span></button>
+  <button id="btn-map" title="מפה">🗺 מפה</button>
+  <button id="btn-run" title="ריצה">🏃 ריצה</button>
+  <button id="btn-full" title="מסך מלא">⛶</button>
+  <button id="btn-help" title="עזרה">?</button>
+</div>
+<div id="places" class="panel hidden">
+  <button data-go="gate">שער הכניסה</button>
+  <button data-go="living">סלון ופינת אוכל</button>
+  <button data-go="kitchen">מטבח</button>
+  <button data-go="first">קומה א'</button>
+  <button data-go="attic">עליית הגג</button>
+  <button data-go="terrace">מרפסת הגג</button>
+  <button data-go="garden">הגינה והפרגולה</button>
+</div>
+<div id="mapwrap" class="panel"><canvas id="map"></canvas></div>
+<div id="cross"></div>
+<div id="joy"><div id="knob"></div></div>
+
+<div id="help" class="hidden"><div class="card panel">
+  <h1>איך מסתובבים</h1>
+  <div class="keys">
+    <span class="only-desk"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span class="only-desk">הליכה (או מקשי החצים)</span>
+    <span class="only-desk"><kbd>עכבר</kbd></span><span class="only-desk">הסתכלות. לחיצה על המסך נועלת את הסמן, <kbd>Esc</kbd> משחרר</span>
+    <span class="only-desk"><kbd>Shift</kbd></span><span class="only-desk">ריצה</span>
+    <span class="only-desk"><kbd>1</kbd>–<kbd>6</kbd></span><span class="only-desk">קפיצה: שער, סלון, קומה א', עליית גג, גינה, מרפסת גג</span>
+    <span class="only-desk"><kbd>T</kbd> <kbd>M</kbd> <kbd>F</kbd></span><span class="only-desk">שעה ביום · מפה · מסך מלא</span>
+    <span class="only-touch"><span>ג'ויסטיק</span><span>הליכה (דחיפה עד הקצה = ריצה)</span><span>גרירה על המסך</span><span>הסתכלות לכל כיוון</span></span>
+  </div>
+  <p>הדלתות נפתחות לבד כשמתקרבים. במדרגות פשוט ממשיכים ללכת. מתחת לשיפועי הגג בעלייה הראש מתכופף אוטומטית.</p>
+  <p class="note">לחיצה בכל מקום סוגרת את החלון.</p>
+</div></div>
+
+<div id="intro"><div class="card panel">
+  <h1>סיור תלת־ממדי בבית</h1>
+  <p>הבית נבנה לפי תוכנית ההגשה: קומת קרקע, קומה א', עליית גג ומרפסת גג, עם החצר, הפרגולות והחניה, בתוך גדר המגרש.</p>
+  <div class="keys">
+    <span class="only-desk"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span><span class="only-desk">הליכה</span>
+    <span class="only-desk"><kbd>עכבר</kbd></span><span class="only-desk">הסתכלות</span>
+    <span class="only-desk"><kbd>Shift</kbd></span><span class="only-desk">ריצה</span>
+    <span class="only-touch"><span>ג'ויסטיק</span><span>הליכה</span><span>גרירה על המסך</span><span>הסתכלות</span></span>
+  </div>
+  <button id="start">כניסה לבית</button>
+  <div class="note">הצפון למעלה במפה הקטנה. אפשר לקפוץ בין הקומות מהכפתור "מעבר מהיר".</div>
+</div></div>
+<div id="loading">בונה את הבית…</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
