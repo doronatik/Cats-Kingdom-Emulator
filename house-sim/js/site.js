@@ -86,38 +86,22 @@ export function buildSite(B, M) {
   B.box(2.6, 11.5, -2.85, -2.2, -0.3, ZA + 0.03, M.soil, { bottom: false });
   B.prism([[10.6, -2.2], [11.55, -2.2], [10.75, 9.5], [9.9, 9.5]], -0.3, ZA + 0.03, { top: M.soil, side: M.soil, bottom: null });
 
-  // ------------------------------------------------------------ entrance steps, landing, pergola
-  [[3.1, 3.45, -0.5], [3.45, 3.8, -0.35], [3.8, 4.15, -0.2]].forEach(([y0, y1, h]) => {
-    B.box(-1.4, 0, y0, y1 + 0.3, -1.0, h, M.patioTile, { bottom: false });
-    B.floor(-1.4, 0, y0, y1, h);
-  });
-  B.box(-1.4, 0, 4.15, 6.6, -1.0, -0.05, M.patioTile, { bottom: false });
-  B.floor(-1.4, 0.05, 4.15, 6.6, -0.05);
-  // railing (west side of the stair and around the landing)
-  const rail = (a, b, z0a, z0b, h = 0.95) => {
-    B.beam(M.iron, [a[0], a[1], z0a + h], [b[0], b[1], z0b + h], 0.05, 0.04);
-    B.beam(M.iron, [a[0], a[1], z0a + 0.12], [b[0], b[1], z0b + 0.12], 0.03, 0.03);
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.round(len / 0.12));
-    for (let i = 0; i <= n; i++) {
-      const t = i / n, x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z = z0a + (z0b - z0a) * t;
-      B.cyl(M.iron, x, y, z + (i % 6 === 0 ? -0.1 : 0.12), z + h, i % 6 === 0 ? 0.018 : 0.008, 6);
-    }
-    B.collideO((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, len, 0.06, Math.min(z0a, z0b) - 0.6, Math.max(z0a, z0b) + h, Math.atan2(b[1] - a[1], b[0] - a[0]), true);
-  };
-  rail([-1.38, 3.1], [-1.38, 4.15], -0.6, -0.05);
-  rail([-1.38, 4.15], [-1.38, 6.58], -0.05, -0.05);
-  rail([-1.38, 6.58], [-0.02, 6.58], -0.05, -0.05);
-  B.collide(-1.45, -1.4, 3.1, 6.6, -1, -0.05, true);
-  // wooden entrance pergola (+2.70)
+  // ------------------------------------------------------------ entrance: steps rising west -> east to a landing at the front door
+  { const LX = -1.1, LY0 = 4.1, LY1 = 6.6, zL = -0.05;
+    [[-2.0, -1.7, -0.5], [-1.7, -1.4, -0.35], [-1.4, LX, -0.2]].forEach(([x0, x1, h]) => {
+      B.box(x0, x1 + 0.3, LY0, LY1, -1.0, h, M.patioTile, { bottom: false });
+      B.floor(x0, x1, LY0, LY1, h);
+    });
+    B.box(LX, 0, LY0, LY1, -1.0, zL, M.patioTile, { bottom: false });
+    B.floor(LX, 0.05, LY0, LY1, zL);
+    // the open sides of the landing and of the top step are too high to step onto
+    for (const y of [LY0, LY1 - 0.05]) { B.collide(LX, 0, y, y + 0.05, -1, zL, true); B.collide(-1.4, LX, y, y + 0.05, -1, -0.2, true); }
+  }
   const wood = M.wood;
-  for (const y of [2.95, 6.45]) { B.box(-1.39, -1.27, y - 0.06, y + 0.06, y < 4 ? ZB : -0.05, 2.5, wood); B.collide(-1.39, -1.27, y - 0.06, y + 0.06, -1, 2.5, true); }
-  B.box(-1.4, -1.26, 2.7, 6.7, 2.4, 2.56, wood);
-  B.box(-0.1, 0, 2.8, 4.2, 2.4, 2.56, wood);
-  for (let y = 2.85; y < 6.65; y += 0.38) B.box(-1.65, y < 4.2 ? 0.0 : -0.6, y - 0.03, y + 0.03, 2.56, 2.7, wood);
   // door mat, planters, house number light
   B.rug(M.fabricDark, -0.95, -0.25, 5.1, 5.6, -0.04);
-  plant(frame(B, -1.05, 4.5, -0.05), M, 1.0, 'bush');
-  plant(frame(B, -1.05, 6.2, -0.05), M, 1.25, 'tree');
+  plant(frame(B, -0.3, 4.3, -0.05), M, 1.0, 'bush');
+  plant(frame(B, -0.4, 3.65, ZB), M, 1.25, 'tree');
   B.box(-0.03, 0, 4.25, 4.4, 1.6, 1.75, M.lampShade);
 
   // wooden pergola on the east terrace (+2.95)
@@ -177,23 +161,12 @@ export function buildSite(B, M) {
     F.cyl(M.plasticGrey, 0, 0, 0.5, 0.9, 0.2, 16); const g = new THREE.TorusGeometry(0.2, 0.03, 6, 18); F.geo(M.plasticGreen, g, 0, -0.04, 0.7, 0, 1, 1, 1, true); g.dispose(); }
 
   // ------------------------------------------------------------ parking
-  // covered parking 4.80 x 3.00 with a tiled wooden roof
-  { const x0 = -4.85, x1 = -0.02, y0 = 6.72, y1 = 9.62, zE = 1.62, zR = 2.2, yR = (y0 + y1) / 2;
-    for (const [x, y] of [[x0 + 0.1, y0 + 0.1], [x0 + 0.1, y1 - 0.1], [-2.4, y1 - 0.1]]) { B.box(x - 0.06, x + 0.06, y - 0.06, y + 0.06, ZB, zE, wood); B.collide(x - 0.06, x + 0.06, y - 0.06, y + 0.06, -1, zE, true); }
-    B.box(x0, x1, y0 + 0.04, y0 + 0.16, zE - 0.16, zE, wood);
-    B.box(x0, x1, y1 - 0.16, y1 - 0.04, zE - 0.16, zE, wood);
-    B.box(x0 + 0.04, x0 + 0.16, y0, y1, zE - 0.16, zE, wood);
-    B.beam(wood, [x0, yR, zR - 0.1], [x1, yR, zR - 0.1], 0.08, 0.16);
-    for (let x = x0 + 0.1; x < x1; x += 0.6) {
-      B.beam(wood, [x, y0 - 0.25, zE - 0.1], [x, yR, zR - 0.02], 0.05, 0.1);
-      B.beam(wood, [x, y1 + 0.02, zE - 0.02], [x, yR, zR - 0.02], 0.05, 0.1);
-    }
-    const sl = (zR - zE) / (yR - y0);
-    const nN = new THREE.Vector3(0, 1, -sl).normalize(), nS = new THREE.Vector3(0, 1, sl).normalize();
-    const e = 0.3;
-    B.polyAuto(M.roof, [P(x0 - 0.2, y0 - e, zE - e * sl + 0.06), P(x1, y0 - e, zE - e * sl + 0.06), P(x1, yR, zR + 0.06), P(x0 - 0.2, yR, zR + 0.06)], nN);
-    B.polyAuto(M.roof, [P(x0 - 0.2, yR, zR + 0.06), P(x1, yR, zR + 0.06), P(x1, y1 + 0.02, zE + 0.05), P(x0 - 0.2, y1 + 0.02, zE + 0.05)], nS);
-    B.beam(M.roof, [x0 - 0.2, yR, zR + 0.08], [x1, yR, zR + 0.08], 0.2, 0.07);
+  // covered parking 4.80 x 3.00: a flat metal pergola (dark grey frame and slats), fixed to the house wall
+  { const x0 = -4.85, x1 = -0.02, y0 = 6.72, y1 = 9.62, zT = 1.75, mt = M.ironGrey;
+    for (const [x, y] of [[x0 + 0.06, y0 + 0.06], [x0 + 0.06, y1 - 0.06], [-2.4, y1 - 0.06]]) { B.box(x - 0.05, x + 0.05, y - 0.05, y + 0.05, ZB, zT - 0.16, mt); B.collide(x - 0.06, x + 0.06, y - 0.06, y + 0.06, -1, zT, true); }
+    for (const y of [y0, y1 - 0.1]) B.box(x0, x1, y, y + 0.1, zT - 0.16, zT, mt);
+    for (const x of [x0, -2.45, x1 - 0.1]) B.box(x, x + 0.1, y0 + 0.1, y1 - 0.1, zT - 0.16, zT, mt);
+    for (let x = x0 + 0.14; x < x1 - 0.2; x += 0.2) if (Math.abs(x + 2.4) > 0.12) B.box(x, x + 0.15, y0 + 0.1, y1 - 0.1, zT - 0.07, zT - 0.03, mt);
   }
   // the two gas cylinders stand behind the car port's parking bay, at its south end
   for (const x of [-0.21, -0.58]) { B.cyl(M.steel, x, 9.42, ZB, 0.25, 0.16, 16); B.cyl(M.steel, x, 9.42, 0.25, 0.33, 0.09, 12, 0.05); B.cyl(M.brass, x, 9.42, 0.33, 0.4, 0.03, 8); }
