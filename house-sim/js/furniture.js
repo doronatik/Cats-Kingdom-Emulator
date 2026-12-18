@@ -26,9 +26,14 @@ export function buildFurniture(B, M) {
   };
   const rod = (x0, y0, x1, y1, z) => B.beam(M.iron, [x0, y0, z], [x1, y1, z], 0.02, 0.02);
 
-  const toilet = (F) => {
-    F.rbox(M.whiteGloss, -0.19, 0.19, -0.3, 0.12, 0, 0.4, 0.07);
-    F.rbox(M.whiteGloss, -0.2, 0.2, -0.32, 0.12, 0.4, 0.44, 0.02);
+  const toilet = (F, open = false) => {
+    F.rbox(M.whiteGloss, -0.19, 0.19, -0.3, 0.12, 0, open ? 0.37 : 0.4, 0.07);
+    if (open) { // seat down, lid up against the cistern, the bowl and its water visible
+      const ring = new THREE.TorusGeometry(0.145, 0.036, 10, 28); ring.rotateX(Math.PI / 2);
+      F.geo(M.whiteGloss, ring, 0, -0.09, 0.385, 0, 1, 0.75, 1.25, false); ring.dispose();
+      F.sphere(M.paintGrey, 0, -0.09, 0.372, 0.13, 1, 1.25, 0.05); F.sphere(M.water, 0, -0.1, 0.378, 0.085, 1, 1.2, 0.05);
+      F.rbox(M.whiteGloss, -0.185, 0.185, 0.075, 0.115, 0.42, 0.85, 0.018);
+    } else F.rbox(M.whiteGloss, -0.2, 0.2, -0.32, 0.12, 0.4, 0.44, 0.02);
     F.rbox(M.whiteGloss, -0.2, 0.2, 0.12, 0.3, 0, 0.82, 0.03);
     F.box(M.chrome, -0.04, 0.04, 0.17, 0.25, 0.82, 0.835);
     F.collide(-0.2, 0.2, -0.32, 0.3, 0, 0.82);
@@ -305,7 +310,35 @@ export function buildFurniture(B, M) {
     const DG = Math.hypot(1.7, 2.7);
     const dW = (t, off) => [(1.7 / DG) * t + (2.7 / DG) * off, 2.7 - (2.7 / DG) * t + (1.7 / DG) * off]; // t along the wall's outer line, off into the room
     const tp = dW(0.75, 0.52), bp = dW(1.45, 0.42), mp = dW(1.45, 0.2);
-    toilet(at(tp[0], tp[1], z, yawD));
+    toilet(at(tp[0], tp[1], z, yawD), true);
+    // a planter on the wall above the cistern; its climber spreads over the whole wall behind
+    { const pp = dW(0.75, 0.275), F = at(pp[0], pp[1], z + 1.0, yawD);
+      F.box(M.terracotta, -0.26, 0.26, -0.075, 0.075, 0, 0.14); F.box(M.soil, -0.24, 0.24, -0.06, 0.06, 0.13, 0.146);
+      for (const x of [-0.18, 0.18]) F.box(M.black, x - 0.012, x + 0.012, -0.06, 0.075, -0.03, 0);
+      let sd = 5; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+      const wp = (t, h, out = 0.014) => { const p = dW(t, 0.2 + out); return [p[0], p[1], z + h]; };
+      const vines = [
+        [[0.6, 1.14], [0.5, 1.4], [0.35, 1.65], [0.2, 1.95], [0.1, 2.15]],
+        [[0.75, 1.14], [0.78, 1.45], [0.7, 1.7], [0.62, 1.88]],
+        [[0.9, 1.14], [1.0, 1.4], [1.06, 1.62], [1.25, 1.7], [1.45, 1.655], [1.7, 1.55], [1.9, 1.42], [2.1, 1.3], [2.3, 1.19], [2.5, 1.07], [2.72, 0.97]],
+        [[0.55, 1.14], [0.4, 1.2], [0.25, 1.1], [0.12, 1.25], [0.09, 1.6]],
+        [[0.52, 1.12], [0.42, 0.9], [0.3, 0.7], [0.2, 0.45], [0.12, 0.28]],
+        [[0.98, 1.1], [1.04, 0.85], [1.03, 0.55], [1.06, 0.3]],
+        [[1.02, 1.5], [0.92, 1.72], [0.86, 1.86]],
+        [[1.85, 1.45], [1.9, 1.15], [1.95, 0.85], [2.05, 0.6]],
+        [[2.3, 1.19], [2.36, 0.95], [2.45, 0.72]],
+        [[0.3, 1.72], [0.42, 1.95], [0.5, 2.03]],
+      ];
+      for (const v of vines) for (let i = 0; i < v.length - 1; i++) {
+        const [t0, h0] = v[i], [t1, h1] = v[i + 1], len = Math.hypot(t1 - t0, h1 - h0), n = Math.max(1, Math.round(len / 0.13));
+        B.beam(M.leafSolid, wp(t0, h0), wp(t1, h1), 0.012, 0.012);
+        for (let k = 0; k < n; k++) {
+          const f = (k + 0.5) / n, t = t0 + (t1 - t0) * f + (R() - 0.5) * 0.06, h = h0 + (h1 - h0) * f + (R() - 0.5) * 0.06;
+          const overMirror = t > 1.1 && t < 1.8 && h > 1.5, p = wp(t, h, 0.04);
+          at(p[0], p[1], p[2]).blob(R() < 0.5 ? M.leaf : M.leafLight, 0, 0, 0, overMirror ? 0.045 : 0.065 + R() * 0.03);
+        }
+      }
+    }
     basin(at(bp[0], bp[1], z, yawD), 0.6, true);
     // large round mirror over the basin, in a slim black frame
     { const nx = 2.7 / DG, ny = 1.7 / DG, zc = z + 1.3, R = 0.32;
@@ -337,7 +370,7 @@ export function buildFurniture(B, M) {
     books(F, M, -0.56, -0.38, -0.12, 0.75, 0.16, 6);
     F.collide(-0.6, 0.6, -0.26, 0.26, 0, 0.75); }
   chair(at(0.25, 5.2, L2, N), M, M.fabricGrey, M.woodLight);
-  cabinet(at(1.4, 4.775, L2, S), M, 1.0, 0.55, 0, 2.2, M.white, 2, M.steel);
+  cabinet(at(2.15, 4.75, L2, S), M, 1.0, 0.5, 0, 2.2, M.white, 2, M.steel);   // against the east wall
   bookshelf(at(2.16, 6.95, L2, W), M, 1.0, 0.95, 0.28, M.woodLight, 2, 3);
   B.rug(M.rug2, 0.75, 2.0, 5.45, 6.6, L2 + 0.012);
 
