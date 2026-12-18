@@ -283,10 +283,12 @@ export function buildSite(B, M) {
   for (const x of [9, 35]) streetLamp(x, RN0 - 0.5, 0, 1);
   car(frame(B, -8.0, 16.5, -0.76, Math.PI / 2), M, M.carPaint2, 4.4);
   car(frame(B, 21.0, RN1 - 1.25, -0.76, Math.PI), M, M.carPaint3, 4.25);
-  for (const [x, y, h, r] of [[-58, -22, 8, 3.2], [-74, 30, 9, 3.6], [-47, 62, 7.5, 3.1]]) tree(frame(B, x, y, -0.76), M, h, r, M.leafOlive, M.leaf, 0.26, false);
+  // west of the street: nothing but a strawberry field, long low green rows running away from the road
+  for (let x = -20.2; x > -110; x -= 1.5) B.box(x - 0.42, x + 0.42, -70, 120, -0.76, -0.56, M.leafSolid, { bottom: false });
   // far trees for the horizon
   for (let i = 0; i < 40; i++) {
     const a = (i / 40) * Math.PI * 2, r = 85 + (i % 5) * 9;
+    if (Math.cos(a) * r < -18) continue; // no trees over the field in the west
     tree(frame(B, Math.cos(a) * r, Math.sin(a) * r, -0.8), M, 9 + (i % 4) * 2, 4.5 + (i % 3), i % 2 ? M.leafDark : M.leaf, M.leafOlive, 0.3, false);
   }
 }

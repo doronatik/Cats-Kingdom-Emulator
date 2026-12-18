@@ -2,6 +2,7 @@
 // north at yaw 0, east at PI/2, south at PI, west at -PI/2.
 import * as THREE from 'three';
 import { frame, chair, stool, table, sofa, armchair, bed, nightstand, tableLamp, floorLamp, cabinet, bookshelf, books, plant, cat } from './kit.js';
+import { P } from './geo.js';
 import { L1, L2 } from './house.js';
 
 const N = 0, E = Math.PI / 2, S = Math.PI, W = -Math.PI / 2;
@@ -143,11 +144,23 @@ export function buildFurniture(B, M) {
     for (const [x, y, m] of [[2.36, 9.22, M.lemon], [2.45, 9.29, M.flowerRed], [2.42, 9.2, M.flowerYellow], [2.33, 9.3, M.leafLight]]) at(x, y, 1.0).sphere(m, 0, 0, 0, 0.04);
     plant(at(5.62, 7.4, 0.9), M, 0.3, 'small'); plant(at(5.62, 9.1, 0.9), M, 0.34, 'small');
   }
-  // ---- cupboard in the low end of the open space under the stairs
-  cabinet(at(4.85, 5.9, 0, S), M, 0.7, 0.8, 0.06, 0.9, M.cabinet, 2, M.steel, { collide: false });
-  B.box(4.5, 5.2, 5.5, 6.3, 0.9, 0.93, M.counter);
-  B.box(4.52, 5.2, 5.52, 6.28, 0, 0.06, M.black);
-  plant(at(4.85, 5.85, 0.93), M, 0.3, 'small');
+  // ---- pantry under the stairs: shelves on the east wall under the landing, crates under the first flight
+  { const sh = M.woodLight;
+    for (const z of [0.32, 0.7, 1.06]) B.box(5.78, 6.0, 4.55, 6.25, z, z + 0.028, sh);
+    for (const y of [4.55, 5.4, 6.22]) B.box(5.78, 5.81, y, y + 0.03, 0, 1.09, sh);
+    B.collide(5.78, 6.0, 4.5, 6.3, 0, 1.3);
+    const jar = [M.flowerYellow, M.terracotta, M.fabricWhite, M.flowerRed, M.leafOlive, M.woodDark];
+    for (let i = 0; i < 20; i++) {
+      const z = [0.348, 0.728, 1.088][i % 3], y = 4.66 + (i * 0.37) % 1.5, k = i % jar.length;
+      if (i % 4 === 3) B.box(5.82, 5.97, y - 0.07, y + 0.07, z, z + 0.2, jar[k]);
+      else { B.cyl(M.glass, 5.89, y, z, z + 0.15, 0.045, 10); B.cyl(jar[k], 5.89, y, z + 0.005, z + 0.12, 0.04, 10); B.cyl(M.steel, 5.89, y, z + 0.15, z + 0.165, 0.047, 10); }
+    }
+    for (const y of [4.75, 5.15, 5.7]) B.box(5.8, 5.98, y - 0.16, y + 0.16, 0.01, 0.26, M.woodDark); // crates on the floor
+    // storage under the first flight
+    B.box(4.35, 4.85, 4.58, 5.0, 0, 0.36, M.woodDark); B.box(4.4, 4.8, 4.62, 4.96, 0.36, 0.6, M.fabricWhite);
+    B.box(4.3, 4.8, 5.05, 5.36, 0, 0.3, M.plasticGrey);
+    for (let i = 0; i < 6; i++) B.cyl(M.plasticGreen, 3.95 + (i % 3) * 0.11, 4.7 + ((i / 3) | 0) * 0.11, 0, 0.3, 0.045, 8);
+  }
   B.collide(1.42, 2.0, 7.75, 8.62, 0, 0.4); // the cat eating by the fridge (model in cats.js)
   // ---- guest WC
   toilet(at(0.68, 9.15, 0, N));
@@ -242,10 +255,44 @@ export function buildFurniture(B, M) {
   frameArt(M.art1, 4.3, 9.495, L1 + 1.6, 0.9, 0.6, 0, -1, M.black);
 
   // =========================================================== ATTIC
-  sofa(at(2.22, 1.85, L2, W), M, 2.1, M.fabricBeige, [M.fabricTeal, M.fabricRose]);
-  B.rug(M.rug2, 0.35, 1.75, 1.25, 3.25, L2 + 0.012);
-  { const F = at(1.05, 2.25, L2); F.rbox(M.woodLight, -0.4, 0.4, -0.4, 0.4, 0.22, 0.27, 0.02); for (const [x, y] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) F.cyl(M.woodLight, x, y, 0, 0.22, 0.02, 8); books(F, M, -0.3, 0, 0, 0.27, 0.2, 2); F.collide(-0.4, 0.4, -0.4, 0.4, 0, 0.27); }
-  for (const [x, y, m] of [[0.75, 3.9, M.fabricMustard], [-0.05, 5.6, M.fabricBlue]]) { const F = at(x, y, L2); F.sphere(m, 0, 0, 0.2, 0.38, 1, 1, 0.62); F.sphere(m, 0, 0.12, 0.42, 0.26, 1, 0.8, 0.7); F.collide(-0.3, 0.3, -0.3, 0.3, 0, 0.5); }
+  // ---- north-west room: bathroom with the laundry corner
+  { const z = L2;
+    // tiled floor inside the room outline (west wall, the diagonal wall, north, east, south)
+    B.prism([[0.2, 4.3], [0.2, 2.758], [1.811, 0.2], [2.7, 0.2], [2.7, 4.3]], z, z + 0.008, { top: M.bathTile, bottom: null, side: null });
+    // shower in the south-east corner: tiled walls, glass to the north and (partly) to the west
+    const x0 = 1.8, x1 = 2.7, y0 = 3.4, y1 = 4.3, gh = 2.0;
+    B.box(x0, x1, y0, y1, z, z + 0.035, M.whiteGloss);
+    B.cyl(M.chrome, 2.25, 3.85, z + 0.035, z + 0.038, 0.04, 12);
+    B.box(x1 - 0.012, x1, y0, y1, z, z + 2.15, M.wallTile); B.box(x0, x1, y1 - 0.012, y1, z, z + 2.15, M.wallTile);
+    B.box(x0, x1, y0 - 0.005, y0 + 0.005, z + 0.035, z + gh, M.glass);
+    B.box(x0 - 0.005, x0 + 0.005, y0, y0 + 0.36, z + 0.035, z + gh, M.glass);
+    B.beam(M.chrome, [x0, y0, z + gh], [x1, y0, z + gh], 0.02, 0.02); B.beam(M.chrome, [x0, y0, z + gh], [x0, y1, z + gh], 0.02, 0.02);
+    B.beam(M.chrome, [x0, y0, z + 0.03], [x0, y0, z + gh], 0.02, 0.02);
+    B.collide(x0, x1, y0 - 0.03, y0 + 0.03, z, z + gh, true); B.collide(x0 - 0.03, x0 + 0.03, y0, y0 + 0.36, z, z + gh, true);
+    B.cyl(M.chrome, 2.66, 3.85, z + 1.0, z + 1.05, 0.035, 10);
+    B.beam(M.chrome, [2.66, 3.85, z + 1.05], [2.66, 3.85, z + 2.1], 0.02, 0.02); B.beam(M.chrome, [2.66, 3.85, z + 2.1], [2.38, 3.85, z + 2.1], 0.02, 0.02);
+    B.cyl(M.chrome, 2.38, 3.85, z + 2.05, z + 2.08, 0.11, 16);
+    B.rug(M.fabricTeal, 1.15, 1.72, 3.7, 4.2, z + 0.016);
+    // toilet with its back to the diagonal wall, and to its right the basin on a utility cabinet
+    const yawD = Math.atan2(2.7, -1.7); // facing square off the diagonal wall, into the room
+    const DG = Math.hypot(1.7, 2.7);
+    const dW = (t, off) => [(1.7 / DG) * t + (2.7 / DG) * off, 2.7 - (2.7 / DG) * t + (1.7 / DG) * off]; // t along the wall's outer line, off into the room
+    const tp = dW(0.75, 0.52), bp = dW(1.45, 0.42), mp = dW(1.45, 0.2);
+    toilet(at(tp[0], tp[1], z, yawD));
+    basin(at(bp[0], bp[1], z, yawD), 0.6, true);
+    // large round mirror over the basin, in a slim black frame
+    { const nx = 2.7 / DG, ny = 1.7 / DG, zc = z + 1.3, R = 0.32;
+      B.mirrors.push({ x: mp[0] + nx * 0.014, y: mp[1] + ny * 0.014, z: zc, w: 2 * R, h: 2 * R, nx, ny, round: true });
+      const g = new THREE.CylinderGeometry(R + 0.022, R + 0.022, 0.012, 48);
+      B.mesh(M.black, g, new THREE.Matrix4().compose(P(mp[0] + nx * 0.006, mp[1] + ny * 0.006, zc), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(nx, 0, ny)), new THREE.Vector3(1, 1, 1)));
+      g.dispose(); }
+    // washing machine under the slope in the north-east corner, laundry basket beside it
+    machine(at(2.36, 0.64, z, S), false);
+    { const F = at(1.9, 1.15, z); F.cyl(M.woodLight, 0, 0, 0, 0.5, 0.2, 14, 0.23); F.cyl(M.fabricWhite, 0, 0, 0.5, 0.54, 0.21, 14, 0.17); F.collide(-0.22, 0.22, -0.22, 0.22, 0, 0.55); }
+    // towels on a rail by the shower
+    B.beam(M.chrome, [1.0, 4.26, z + 1.25], [1.6, 4.26, z + 1.25], 0.018, 0.018); B.box(1.08, 1.5, 4.235, 4.285, z + 0.75, z + 1.27, M.fabricWhite);
+  }
+  { const F = at(-0.05, 5.6, L2); const m = M.fabricBlue; F.sphere(m, 0, 0, 0.2, 0.38, 1, 1, 0.62); F.sphere(m, 0, 0.12, 0.42, 0.26, 1, 0.8, 0.7); F.collide(-0.3, 0.3, -0.3, 0.3, 0, 0.5); }
   // ---- the closed roof space (north-east), furnished as a bedroom: bed under the north slope
   bed(at(4.6, 1.75, L2, S), M, 1.6, 2.0, M.fabricTeal, M.woodLight);
   nightstand(at(3.52, 0.98, L2, S), M); nightstand(at(5.68, 0.98, L2, S), M);
@@ -254,12 +301,9 @@ export function buildFurniture(B, M) {
   plant(at(5.96, 3.0, L2 + 0.88), M, 0.4, 'small');
   { const F = at(5.96, 3.75, L2 + 0.88); books(F, M, -0.15, 0.15, 0, 0, 0.2, 5); }
   frameArt(M.art2, 4.55, 4.295, L2 + 1.5, 0.9, 0.6, 0, -1, M.woodLight);
-  // low storage under the north slope, day-bed under the south slope
-  B.box(1.95, 2.65, 0.3, 0.72, L2, L2 + 0.42, M.woodLight); B.box(1.5, 1.9, 0.75, 1.1, L2, L2 + 0.42, M.white);
+  // day-bed under the south slope
   { const F = at(0.8, 7.2, L2, N); F.box(M.woodLight, -1.0, 1.0, -0.42, 0.42, 0, 0.22); F.rbox(M.fabricWhite, -0.98, 0.98, -0.4, 0.4, 0.22, 0.38, 0.05); F.rbox(M.fabricRose, -0.95, -0.5, -0.3, 0.3, 0.36, 0.48, 0.05); F.rbox(M.fabricGreen, 0.1, 0.95, -0.38, 0.38, 0.37, 0.42, 0.03); }
   bookshelf(at(-0.24, 5.9, L2, E), M, 1.1, 0.95, 0.28, M.woodLight, 2, 3);
-  // telescope by the west window
-  { const F = at(0.55, 3.2, L2, 0); for (const a of [0, 2.1, 4.2]) F.beam(M.iron, [0, 0, 1.0], [Math.cos(a) * 0.35, Math.sin(a) * 0.35, 0], 0.02, 0.02); F.beam(M.whiteGloss, [0.25, 0.1, 0.92], [-0.3, -0.12, 1.25], 0.09, 0.09); F.collide(-0.25, 0.25, -0.25, 0.25, 0, 1.2); }
 
   // ---- roof terrace: solar tank, AC condensers (as marked on the roof plan), a small sitting corner
   { const z = L2 - 0.1;

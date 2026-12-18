@@ -29,7 +29,8 @@ export class Player {
 
   resolve() {
     const r = this.radius;
-    const lo = this.feet + 0.33, hi = this.feet + 1.55;
+    // where the ceiling is low the walker ducks, and so passes under what a ducked head clears
+    const lo = this.feet + 0.33, hi = this.feet + Math.min(1.55, this.ceilingAt(this.x, this.y, this.feet) - 0.06);
     for (let it = 0; it < 3; it++) {
       let hit = false;
       for (const c of this.colliders) {

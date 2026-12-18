@@ -222,10 +222,9 @@ export function buildHouse(B, M) {
   const xTopU = XL - 7 * TR; // 3.31, top riser of the south flights
   const hLand1 = 9 * r1, hLand2 = L1 + 9 * r2;
   const SP = 5.45; // spine wall between the two halves
-  // first flight (north half, rising east), solid below
-  flight(B, M, xStartL, 1, 4.5, 5.4, 0, 9, r1, TR, 0);
-  // landing 1 (solid)
-  B.box(XL, 6.0, 4.5, 6.3, 0, hLand1, M.paint, { top: false });
+  // first flight (north half, rising east) and landing 1: hollow below, that is the pantry
+  flight(B, M, xStartL, 1, 4.5, 5.4, 0, 9, r1, TR);
+  B.box(XL, 6.0, 4.5, 6.3, hLand1 - 0.2, hLand1, M.paint, { top: false });
   B.box(XL - 0.025, 6.0, 4.5, 6.3, hLand1, hLand1 + 0.035, M.wood);
   B.floor(XL, 6.05, 4.45, 6.35, hLand1 + 0.035);
   // return flight (south half, rising west)
@@ -242,8 +241,27 @@ export function buildHouse(B, M) {
       const xb = XL - i * TR;
       B.collide(xb - TR, xb, 6.3, 6.4, Math.max(soff(xb), 1.6), g1, true);
     }
-    // too low to stand under the first treads next to the landing (a cupboard stands there)
-    B.collide(4.5, XL, SP, 6.3, 0, 1.5, true);
+    // ---- pantry under the stairs. A low door in the kitchen's under-stair space (facing west) leads
+    // under the low end of the return flight; turn left under the landing, and left again to the
+    // storage under the first flight.
+    const PX = 4.5, dH = 1.38, zs = soff(PX), y0 = SP + 0.05, y1 = 6.3;
+    const j0 = 0.08, j1 = 0.72; // door jambs along the wall, measured from y0
+    B.panel([PX, y0], [PX, y1], 0.08, [[0, 0], [j0, 0], [j0, dH], [j1, dH], [j1, 0], [y1 - y0, 0], [y1 - y0, zs], [0, zs]], PI);
+    B.collide(PX - 0.04, PX + 0.04, y0, y0 + j0, 0, zs, true);
+    B.collide(PX - 0.04, PX + 0.04, y0 + j1, y1, 0, zs, true);
+    B.collide(PX - 0.04, PX + 0.04, y0 + j0, y0 + j1, dH, zs, true);
+    B.box(PX - 0.06, PX + 0.06, y0 + j0 - 0.04, y0 + j0, 0, dH + 0.04, M.white);
+    B.box(PX - 0.06, PX + 0.06, y0 + j1, y0 + j1 + 0.04, 0, dH + 0.04, M.white);
+    B.box(PX - 0.06, PX + 0.06, y0 + j0, y0 + j1, dH, dH + 0.04, M.white);
+    // the leaf hangs on the south jamb and opens out, towards the kitchen
+    B.doors.push({ x: PX, y: y0 + j1 - 0.005, z: 0.005, w: j1 - j0 - 0.01, h: dH - 0.01, a0: -Math.PI / 2, swing: -1, style: 'interior', cx: PX, cy: y0 + (j0 + j1) / 2 });
+    // kitchen side of the pantry, below the soffit
+    B.panel([PX, 6.35], [XL, 6.35], 0.1, [[0, 0], [XL - PX, 0], [XL - PX, soff(XL)], [0, zs]], PI);
+    B.collide(PX, XL, 6.3, 6.4, 0, zs, true);
+    B.box(5.8, 6.0, 6.3, 6.31, 0, hLand1 - 0.2, int);
+    B.collide(XL, 6.05, 6.3, 6.4, 0, hLand1, true);
+    // only a crawl space under the first flight west of here
+    B.collide(4.86, 4.9, 4.5, SP - 0.05, 0, 1.0, true); // thin and low, so it never meets a walker on the treads above
   }
   // living-room side: a solid full-height wall, so the living room cannot be seen from the flight
   B.panel([xStartL, 4.45], [6.0, 4.45], 0.1, [[0, 0], [6.0 - xStartL, 0], [6.0 - xStartL, g1], [0, g1]], { plus: int, minus: int, edge: int });
@@ -444,7 +462,7 @@ export function buildHouse(B, M) {
   B.collideO((dA[0] + dB[0]) / 2, (dA[1] + dB[1]) / 2, DL, 0.2, a0, 9, Math.atan2(dB[1] - dA[1], dB[0] - dA[0]), true);
   // closed, unused roof space in the north-east ("halal sagur lelo shimush")
   // its west wall, with the door to the north-west room
-  const cdY0 = 2.95, cdY1 = 3.75, cdH = 2.0;
+  const cdY0 = 2.45, cdY1 = 3.25, cdH = 2.0;
   B.panel([2.75, 0.2], [2.75, 4.4], 0.1, [[0, L2], [cdY0 - 0.2, L2], [cdY0 - 0.2, L2 + cdH], [cdY1 - 0.2, L2 + cdH], [cdY1 - 0.2, L2], [4.2, L2], [4.2, U(4.4)], [3.8, U(4.0)], [0, U(0.2)]], { plus: int, minus: int, edge: int });
   B.collide(2.7, 2.8, 0.2, cdY0, L2, 9.2, true);
   B.collide(2.7, 2.8, cdY1, 4.4, L2, 9.2, true);
@@ -452,7 +470,8 @@ export function buildHouse(B, M) {
   B.box(2.68, 2.82, cdY0 - 0.045, cdY0, L2, L2 + cdH + 0.045, M.white);
   B.box(2.68, 2.82, cdY1, cdY1 + 0.045, L2, L2 + cdH + 0.045, M.white);
   B.box(2.68, 2.82, cdY0, cdY1, L2 + cdH, L2 + cdH + 0.045, M.white);
-  B.doors.push({ x: 2.75, y: cdY0 + 0.005, z: L2 + 0.005, w: cdY1 - cdY0 - 0.01, h: cdH - 0.01, a0: Math.PI / 2, swing: -1, style: 'interior', cx: 2.75, cy: (cdY0 + cdY1) / 2 });
+  // hinged at its south jamb, opening east into the bedroom
+  B.doors.push({ x: 2.75, y: cdY1 - 0.005, z: L2 + 0.005, w: cdY1 - cdY0 - 0.01, h: cdH - 0.01, a0: -Math.PI / 2, swing: 1, style: 'interior', cx: 2.75, cy: (cdY0 + cdY1) / 2 });
   // its south wall, with the door on the right at the top of the stairs
   W([2.8, 4.4], [6.2, 4.4], 0.2, L2, U(4.5), I, [{ s0: 0.15, s1: 1.0, z0: L2, z1: L2 + 2.0, kind: 'door', swing: 1 }]);
   // guard at the open side of the stair hole
@@ -608,6 +627,7 @@ export function buildHouse(B, M) {
   room('שירותי אורחים', 0.2, 1.1, 7.9, 9.5, 0);
   room('מבואת שירותים', 0.2, 1.1, 6.95, 7.9, 0);
   room('מטבח', 1.3, 6.0, 6.3, 9.7, 0);
+  room('מזווה', 4.54, 6.0, 4.5, 6.3, 0);
   room('חדר מדרגות', 3.04, 6.2, 4.4, 6.3, 0);
   room('חדר מדרגות', 3.04, 6.2, 4.4, 6.3, 1.5);
   room('חדר מדרגות', 3.04, 6.2, 4.4, 6.3, 4.4);
@@ -620,7 +640,7 @@ export function buildHouse(B, M) {
   room('ממ"ד', 2.5, 6.0, 6.4, 9.7, L1);
   room('חדר שינה בעליית הגג', 2.8, 6.4, 0, 4.4, L2);
   room('מבואת עליית הגג', 2.75, 3.95, 4.4, 6.5, L2);
-  room('חדר צפוני בעליית הגג', -0.6, 2.75, 0, 4.4, L2);
+  room('חדר רחצה בעליית הגג', -0.6, 2.75, 0, 4.4, L2);
   room('חדר דרומי בעליית הגג', -0.6, 2.75, 4.4, 7.9, L2);
   room('מרפסת גג', 2.5, 6.0, 6.5, 9.7, L2 - 0.1);
 
@@ -628,7 +648,7 @@ export function buildHouse(B, M) {
   lamp(4.4, 2.2, g1, 1.1, 'flush'); lamp(1.4, 3.0, g1, 0.9, 'flush'); lamp(1.7, 5.4, g1, 0.8); lamp(3.6, 7.9, g1, 1.1, 'flush'); lamp(0.65, 8.7, g1, 0.5);
   lamp(4.5, 2.2, f1, 1.0, 'pendant'); lamp(1.5, 3.3, f1, 0.7); lamp(1.9, 1.1, f1, 0.5); lamp(1.3, 5.3, f1, 0.8); lamp(0.75, 7.9, f1, 0.9, 'pendant'); lamp(4.1, 8.0, f1, 0.9);
   lamp(4.6, 5.35, f1, 0.6);
- lamp(4.5, 3.4, 8.6, 0.7, 'spot');
+ lamp(4.5, 3.4, 8.6, 0.7, 'spot'); lamp(1.5, 3.0, 8.42, 0.7, 'spot'); lamp(5.6, 5.5, 1.42, 0.35, 'flush');
 
   return { hole, hLand1, hLand2, xStartL, xTopU };
 }
@@ -644,6 +664,12 @@ function frameQuad(B, M, a, b, pts) {
 
 // clear height under the roof (for auto-crouching in the attic); Infinity elsewhere
 export function ceilingAt(x, y, feet) {
+  // the pantry under the ground-floor stairs, and the approach to its low door
+  if (feet < 0.5 && x > 4.02 && x < 6.05 && y > 4.45 && y < 6.35) {
+    if (x >= 5.2) return (9 * L1) / 17 - 0.2;                                  // under the landing
+    if (y < 5.45) return (8 * L1) / 17 - 0.2 - ((5.2 - x) / 0.27) * (L1 / 17); // under the first flight
+    return 1.38;                                                               // door height
+  }
   if (feet < L2 - 0.6) return Infinity;
   if (y < -0.5 || x < -1.1 || x > 6.9) return Infinity;
   if (y > (x < 2.4 ? 8.4 : 6.62)) return Infinity;

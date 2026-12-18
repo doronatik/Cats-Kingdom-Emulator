@@ -163,7 +163,7 @@ const makeDoors = (B, M, scene) => B.doors.map((d) => {
 
 // ------------------------------------------------------------------ mirrors (real planar reflections, only while you are near)
 const makeMirrors = (B, scene) => (B.mirrors || []).map((m) => {
-  const r = new Reflector(new THREE.PlaneGeometry(m.w, m.h), { textureWidth: isTouch ? 384 : 768, textureHeight: isTouch ? 512 : 1024, color: 0xdfe6e8, clipBias: 0.003 });
+  const r = new Reflector(m.round ? new THREE.CircleGeometry(m.w / 2, 48) : new THREE.PlaneGeometry(m.w, m.h), { textureWidth: isTouch ? 384 : 768, textureHeight: isTouch ? 512 : 1024, color: 0xdfe6e8, clipBias: 0.003 });
   r.position.copy(P(m.x, m.y, m.z));
   r.rotation.y = Math.atan2(m.nx, m.ny);
   scene.add(r);
