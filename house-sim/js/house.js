@@ -667,11 +667,13 @@ export function buildHouse(B, M) {
     ['עליית הגג', 'חדר רז', 1.4, 5.6, L2, 150, -6], ['עליית הגג', 'מרפסת חתולים', 4.6, 8.4, L2 - 0.1, 20, -4],
   ].map(([floor, name, ...at]) => ({ floor, name, at }));
 
-  const lamp = (x, y, z, power = 1, kind = 'spot') => B.lamps.push({ x, y, z, power, kind });
+  const lamp = (x, y, z, power = 1, kind = 'spot', slope = 0) => B.lamps.push({ x, y, z, power, kind, slope });
   lamp(4.4, 2.2, g1, 1.1, 'flush'); lamp(1.4, 3.0, g1, 0.9, 'flush'); lamp(1.7, 5.4, g1, 0.8); lamp(3.6, 7.9, g1, 1.1, 'flush'); lamp(0.65, 8.7, g1, 0.5);
-  lamp(4.5, 2.2, f1, 1.0, 'pendant'); lamp(1.5, 3.3, f1, 0.7); lamp(1.9, 1.1, f1, 0.5); lamp(1.3, 5.3, f1, 0.8); lamp(0.75, 7.9, f1, 0.9, 'pendant'); lamp(4.1, 8.0, f1, 0.9);
+  lamp(4.5, 2.2, f1, 1.0, 'pendant'); lamp(1.5, 3.3, f1, 0.7); lamp(1.9, 1.1, f1, 0.5); lamp(1.3, 5.3, f1, 0.8); lamp(0.75, 7.9, f1, 0.9, 'flush'); lamp(4.1, 8.0, f1, 0.9);
   lamp(4.6, 5.35, f1, 0.6);
- lamp(4.5, 3.4, 8.6, 0.7, 'spot'); lamp(1.5, 3.0, 8.42, 0.7, 'spot'); lamp(5.6, 5.5, 1.42, 0.35, 'flush');
+  // attic bedrooms: ceiling-mounted fittings on the sloping ceiling, between two rafters
+  lamp(4.3, 2.6, roofTop(2.6) - 0.215, 0.9, 'flush', 0.52); lamp(1.1, 5.8, roofTop(5.8) - 0.215, 0.9, 'flush', -0.52);
+  lamp(1.5, 3.0, 8.42, 0.7, 'spot'); lamp(5.6, 5.5, 1.42, 0.35, 'flush');
 
   return { hole, hLand1, hLand2, xStartL, xTopU };
 }

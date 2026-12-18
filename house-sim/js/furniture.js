@@ -136,15 +136,16 @@ export function buildFurniture(B, M) {
       for (let i = 0; i < arc.length - 1; i++) B.beam(M.chrome, [arc[i][0], ty, arc[i][1]], [arc[i + 1][0], ty, arc[i + 1][1]], 0.026, 0.026);
       B.beam(M.chrome, [tx, ty + 0.02, 0.95], [tx - 0.02, ty + 0.1, 0.985], 0.016, 0.016); }
     B.cyl(M.whiteGloss, 5.755, 8.13, 0.904, 1.04, 0.022, 10); B.cyl(M.black, 5.755, 8.13, 1.04, 1.07, 0.008, 6);   // soap
-    // gas hob at the east end of the south run: steel plate, four burners with cast-iron pan supports, knobs in front
-    B.box(4.5, 5.1, 8.95, 9.43, 0.9, 0.908, M.steel);
-    for (const [x, y] of [[4.65, 9.07], [4.95, 9.07], [4.65, 9.31], [4.95, 9.31]]) {
-      B.cyl(M.black, x, y, 0.908, 0.922, 0.05, 16); B.cyl(M.brass, x, y, 0.922, 0.93, 0.032, 14);
-      B.box(x - 0.1, x + 0.1, y - 0.006, y + 0.006, 0.936, 0.948, M.iron); B.box(x - 0.006, x + 0.006, y - 0.1, y + 0.1, 0.936, 0.948, M.iron);
-      for (const [dx, dy] of [[-0.1, 0], [0.1, 0], [0, -0.1], [0, 0.1]]) B.box(x + dx - 0.006, x + dx + 0.006, y + dy - 0.006, y + dy + 0.006, 0.908, 0.94, M.iron);
-    }
-    for (let i = 0; i < 4; i++) B.cyl(M.black, 4.665 + i * 0.09, 8.975, 0.908, 0.93, 0.016, 10);
-    B.cyl(M.steel, 4.95, 9.31, 0.948, 1.06, 0.1, 18); B.cyl(M.black, 4.95, 9.31, 1.06, 1.075, 0.105, 18); B.box(4.75, 4.86, 9.3, 9.32, 1.02, 1.04, M.black);
+    // gas hob set diagonally in the south-east corner of the worktop: steel plate, four burners with cast-iron pan supports, knobs in front
+    { const F = at(5.3, 9.0, 0, -Math.PI / 4);
+      F.box(M.steel, -0.3, 0.3, -0.24, 0.24, 0.9, 0.908);
+      for (const [x, y] of [[-0.15, -0.1], [0.15, -0.1], [-0.15, 0.13], [0.15, 0.13]]) {
+        F.cyl(M.black, x, y, 0.908, 0.922, 0.05, 16); F.cyl(M.brass, x, y, 0.922, 0.93, 0.032, 14);
+        F.box(M.iron, x - 0.1, x + 0.1, y - 0.006, y + 0.006, 0.936, 0.948); F.box(M.iron, x - 0.006, x + 0.006, y - 0.1, y + 0.1, 0.936, 0.948);
+        for (const [dx, dy] of [[-0.1, 0], [0.1, 0], [0, -0.1], [0, 0.1]]) F.box(M.iron, x + dx - 0.006, x + dx + 0.006, y + dy - 0.006, y + dy + 0.006, 0.908, 0.94);
+      }
+      for (let i = 0; i < 4; i++) F.cyl(M.black, -0.135 + i * 0.09, -0.215, 0.908, 0.93, 0.016, 10);
+      F.cyl(M.steel, 0.15, 0.13, 0.948, 1.06, 0.1, 18); F.cyl(M.black, 0.15, 0.13, 1.06, 1.075, 0.105, 18); F.box(M.black, -0.05, 0.06, 0.12, 0.14, 1.02, 1.04); }
     // tall oven unit: cupboard below, built-in oven, and the microwave behind a lift-up door that reaches the top of the wall cabinets
     { const F = at(1.61, 9.2, 0, N);
       F.box(base, -0.3, 0.3, -0.3, 0.3, 0.1, 2.25); F.box(M.black, -0.28, 0.28, -0.26, 0.28, 0, 0.1);
@@ -168,7 +169,7 @@ export function buildFurniture(B, M) {
     B.cyl(M.steel, 5.5, 6.75, 0.9, 1.12, 0.07, 14, 0.06); B.box(5.42, 5.44, 6.72, 6.78, 0.98, 1.1, M.black);
     B.cyl(M.woodLight, 3.1, 9.25, 0.9, 0.96, 0.15, 18, 0.11);
     for (const [x, y, m] of [[3.06, 9.22, M.lemon], [3.15, 9.29, M.flowerRed], [3.12, 9.2, M.flowerYellow], [3.03, 9.3, M.leafLight]]) at(x, y, 1.0).sphere(m, 0, 0, 0, 0.04);
-    plant(at(5.62, 7.25, 0.9), M, 0.3, 'small'); plant(at(5.62, 9.1, 0.9), M, 0.34, 'small');
+    plant(at(5.62, 7.25, 0.9), M, 0.3, 'small'); plant(at(5.66, 9.37, 0.9), M, 0.26, 'small');
   }
   // ---- pantry under the stairs: shelves on the east wall under the landing, crates under the first flight
   { const sh = M.woodLight;
@@ -348,6 +349,11 @@ export function buildFurniture(B, M) {
       for (const dx of [-0.35, 0.35]) B.cyl(M.black, l.x + dx, l.y, l.z - 1.05, l.z, 0.004, 4);
       B.box(l.x - 0.5, l.x + 0.5, l.y - 0.04, l.y + 0.04, l.z - 1.11, l.z - 1.05, M.black);
       B.box(l.x - 0.48, l.x + 0.48, l.y - 0.03, l.y + 0.03, l.z - 1.12, l.z - 1.11, M.bulb);
+    } else if (l.kind === 'flush' && l.slope) { // the same fitting, lying flat against a sloping ceiling
+      const n = new THREE.Vector3(0, 1, -l.slope).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+      const put = (mat, g, d) => { B.mesh(mat, g, new THREE.Matrix4().compose(P(l.x, l.y, l.z).addScaledVector(n, d), q, new THREE.Vector3(1, 1, 1))); g.dispose(); };
+      put(M.white, new THREE.CylinderGeometry(0.24, 0.24, 0.045, 28), -0.0125);
+      put(M.bulb, new THREE.CylinderGeometry(0.2, 0.17, 0.04, 28), -0.055);
     } else if (l.kind === 'flush') { // ceiling-mounted round fitting
       B.cyl(M.white, l.x, l.y, l.z - 0.035, l.z + 0.01, 0.24, 28);
       B.cyl(M.bulb, l.x, l.y, l.z - 0.075, l.z - 0.035, 0.17, 28, 0.2);
