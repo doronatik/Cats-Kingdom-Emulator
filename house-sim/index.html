@@ -35,6 +35,10 @@
   #joy { position:fixed; left:22px; bottom:26px; width:132px; height:132px; border-radius:50%; background:rgba(20,24,28,.34); border:1px solid rgba(255,255,255,.28); display:none; touch-action:none; }
   #knob { position:absolute; left:50%; top:50%; width:54px; height:54px; margin:-27px; border-radius:50%; background:rgba(255,255,255,.5); }
   body.touch.started #joy { display:block; }
+  #alt { position:fixed; right:22px; bottom:34px; display:none; gap:10px; flex-direction:column; z-index:4; }
+  #alt button { width:58px; height:58px; border-radius:50%; background:rgba(20,24,28,.4); border:1px solid rgba(255,255,255,.3); font-size:20px; touch-action:none; }
+  body.touch.started.drone #alt { display:flex; }
+  body.drone #cross { display:none; }
   #intro, #help, #loading { position:fixed; inset:0; display:grid; place-items:center; background:rgba(10,13,16,.72); z-index:10; padding:18px; }
   #loading { background:#0d1114; z-index:20; font-size:16px; }
   #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:15; padding:9px 16px; font-size:14px; pointer-events:none; }
@@ -62,12 +66,14 @@
   <button id="btn-places" title="מעבר מהיר">📍 מעבר מהיר</button>
   <button id="btn-time" title="שעה ביום">☀ <span id="tod"></span></button>
   <button id="btn-map" title="מפה">🗺 מפה</button>
+  <button id="btn-drone" title="רחפן">🚁 רחפן</button>
   <button id="btn-run" title="ריצה">🏃 ריצה</button>
   <button id="btn-full" title="מסך מלא">⛶</button>
   <button id="btn-reload" title="טעינה מחדש">⟳</button>
   <button id="btn-help" title="עזרה">?</button>
 </div>
 <div id="places" class="panel hidden"></div>
+<div id="alt"><button id="alt-up" title="עלייה">▲</button><button id="alt-down" title="ירידה">▼</button></div>
 <div id="mapwrap" class="panel"><canvas id="map"></canvas></div>
 <div id="cross"></div>
 <div id="joy"><div id="knob"></div></div>
@@ -80,7 +86,8 @@
     <span class="only-desk"><kbd>Shift</kbd></span><span class="only-desk">ריצה</span>
     <span class="only-desk"><kbd>1</kbd>–<kbd>6</kbd></span><span class="only-desk">קפיצה: שער, סלון, קומה א', עליית גג, גינה, מרפסת חתולים</span>
     <span class="only-desk"><kbd>T</kbd> <kbd>M</kbd> <kbd>F</kbd></span><span class="only-desk">שעה ביום · מפה · מסך מלא</span>
-    <span class="only-touch"><span>ג'ויסטיק</span><span>הליכה (דחיפה עד הקצה = ריצה)</span><span>גרירה על המסך</span><span>הסתכלות לכל כיוון</span></span>
+    <span class="only-desk"><kbd>R</kbd></span><span class="only-desk">רחפן: טסים לאן שמסתכלים, <kbd>Space</kbd> עולה, <kbd>C</kbd> יורד, <kbd>Shift</kbd> מהר</span>
+    <span class="only-touch"><span>ג'ויסטיק</span><span>הליכה (דחיפה עד הקצה = ריצה)</span><span>גרירה על המסך</span><span>הסתכלות לכל כיוון</span><span>🚁 רחפן</span><span>הג'ויסטיק מטיס לאן שמסתכלים, ▲ ▼ לגובה</span></span>
   </div>
   <p>הדלתות נפתחות לבד כשמתקרבים. במדרגות פשוט ממשיכים ללכת. מתחת לשיפועי הגג בעלייה הראש מתכופף אוטומטית.</p>
   <p class="note">לחיצה בכל מקום סוגרת את החלון.</p>

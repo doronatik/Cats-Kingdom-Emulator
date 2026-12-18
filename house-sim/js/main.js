@@ -190,6 +190,43 @@ const keys = new Set();
 const joy = { x: 0, y: 0 };
 let started = false, runLock = false;
 
+// drone: a free-flying camera around the house. The walker stays where it stood and gets the view back afterwards.
+let drone = null, lift = 0;
+const droneBody = new Player(B.colliders, [], () => Infinity); // only borrows the wall collisions
+function setDrone(on) {
+  if (!!drone === !!on) return;
+  if (on) {
+    // take off above the walker when outdoors, otherwise from a vantage point south-west of the house
+    const out = player.x < -0.3 || player.x > 6.7 || player.y < -0.3 || player.y > 10 || (player.feet > L2 - 0.6 && player.x > 2.4 && player.y > 6.4);
+    drone = out ? { x: player.x, y: player.y, z: player.feet + 4, vx: 0, vy: 0, vz: 0, back: [player.yaw, player.pitch] }
+      : { x: -8.5, y: 15, z: 9.5, vx: 0, vy: 0, vz: 0, back: [player.yaw, player.pitch] };
+    if (!out) { const dx = 3 - drone.x, dy = 4.5 - drone.y, dz = 3.5 - drone.z; player.yaw = Math.atan2(-dx, -dy); player.pitch = Math.atan2(dz, Math.hypot(dx, dy)); }
+    else player.pitch = Math.min(player.pitch, -0.25);
+  } else { [player.yaw, player.pitch] = drone.back; drone = null; lift = 0; }
+  document.body.classList.toggle('drone', !!drone);
+  $('btn-drone').classList.toggle('on', !!drone);
+}
+function flyDrone(dt, f, s, up, fast) {
+  const sp = fast ? 13 : 5.5, cp = Math.cos(player.pitch), sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+  // forward goes where the camera looks, sideways stays level
+  const tx = (-sy * cp * f + cy * s) * sp, ty = (-cy * cp * f - sy * s) * sp, tz = (Math.sin(player.pitch) * f) * sp + up * (fast ? 7 : 3.6);
+  const k = Math.min(1, dt * 4.5);
+  drone.vx += (tx - drone.vx) * k; drone.vy += (ty - drone.vy) * k; drone.vz += (tz - drone.vz) * k;
+  const n = Math.max(1, Math.ceil((Math.hypot(drone.vx, drone.vy) * dt) / 0.15));
+  droneBody.colliders = B.colliders; droneBody.radius = 0.3;
+  for (let i = 0; i < n; i++) {
+    drone.x += (drone.vx * dt) / n; drone.y += (drone.vy * dt) / n;
+    droneBody.x = drone.x; droneBody.y = drone.y; droneBody.feet = drone.z - 0.94; // collision band = 0.6 m around the camera
+    droneBody.resolve();
+    drone.x = droneBody.x; drone.y = droneBody.y;
+  }
+  drone.z += drone.vz * dt;
+  const floor = drone.x > -20 && drone.x < 14 && drone.y > -14 && drone.y < 12 ? 0.35 : -0.25;
+  if (drone.z < floor) { drone.z = floor; drone.vz = 0; }
+  if (drone.z > 70) { drone.z = 70; drone.vz = 0; }
+  drone.x = Math.max(-140, Math.min(140, drone.x)); drone.y = Math.max(-140, Math.min(140, drone.y));
+}
+
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   keys.add(e.code);
@@ -198,8 +235,9 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyT') setTime(tod + 1);
   if (e.code === 'KeyH') toggle('help');
   if (e.code === 'KeyF') fullscreen();
+  if (e.code === 'KeyR') setDrone(!drone);
   const n = { Digit1: 'gate', Digit2: 'living', Digit3: 'first', Digit4: 'attic', Digit5: 'garden', Digit6: 'terrace' }[e.code];
-  if (n) go(n);
+  if (n) { setDrone(false); go(n); }
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
 });
 addEventListener('keyup', (e) => keys.delete(e.code));
@@ -257,7 +295,7 @@ function fillPlaces() {
     if (s.floor !== floor) { floor = s.floor; const h = document.createElement('div'); h.className = 'grp'; h.textContent = floor; box.append(h); }
     const b = document.createElement('button');
     b.textContent = s.name;
-    b.addEventListener('click', () => { player.place(...s.at); camFeet = player.feet; box.classList.add('hidden'); });
+    b.addEventListener('click', () => { setDrone(false); player.place(...s.at); camFeet = player.feet; box.classList.add('hidden'); });
     box.append(b);
   }
 }
@@ -272,6 +310,12 @@ $('btn-time').addEventListener('click', () => setTime(tod + 1));
 $('btn-map').addEventListener('click', () => toggle('mapwrap'));
 $('btn-help').addEventListener('click', () => toggle('help'));
 $('btn-full').addEventListener('click', fullscreen);
+$('btn-drone').addEventListener('click', () => setDrone(!drone));
+for (const [id, v] of [['alt-up', 1], ['alt-down', -1]]) {
+  const b = $(id), off = () => { if (lift === v) lift = 0; };
+  b.addEventListener('pointerdown', (e) => { lift = v; b.setPointerCapture(e.pointerId); e.preventDefault(); });
+  b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off);
+}
 $('btn-reload').addEventListener('click', () => checkVersion(true));
 $('btn-run').addEventListener('click', () => { runLock = !runLock; $('btn-run').classList.toggle('on', runLock); });
 $('help').addEventListener('click', () => $('help').classList.add('hidden'));
@@ -312,7 +356,8 @@ function drawMap() {
   }
   // player
   mctx.save();
-  mctx.translate(X(player.x), Y(player.y));
+  const v = drone || player;
+  mctx.translate(X(Math.max(MB.x0, Math.min(MB.x1, v.x))), Y(Math.max(MB.y0, Math.min(MB.y1, v.y))));
   mctx.rotate(-player.yaw);
   mctx.fillStyle = '#ffcf3f'; mctx.strokeStyle = '#3a2a00'; mctx.lineWidth = dpr;
   mctx.beginPath(); mctx.moveTo(0, -7 * dpr); mctx.lineTo(4.5 * dpr, 5 * dpr); mctx.lineTo(0, 2.5 * dpr); mctx.lineTo(-4.5 * dpr, 5 * dpr); mctx.closePath();
@@ -387,12 +432,17 @@ function tick() {
     if (keys.has('ArrowLeft')) player.yaw += 1.9 * dt;
     if (keys.has('ArrowRight')) player.yaw -= 1.9 * dt;
     const run = runLock || keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(joy.x, joy.y) > 0.97;
-    player.update(dt, f, s, run);
+    if (drone) {
+      const up = lift + (keys.has('Space') || keys.has('KeyE') ? 1 : 0) - (keys.has('KeyC') || keys.has('KeyQ') ? 1 : 0);
+      flyDrone(dt, f, s, up, run);
+      player.update(dt, 0, 0, false);
+    } else player.update(dt, f, s, run);
   }
   M.wind.value = now / 1000;
   camFeet += (player.feet - camFeet) * Math.min(1, dt * 13);
   camera.position.set(player.x, camFeet + (player.eyeZ - player.feet), player.y);
   camera.rotation.set(player.pitch, player.yaw, 0);
+  if (drone) { camera.position.set(drone.x, drone.z, drone.y); camera.rotation.z = Math.max(-0.12, Math.min(0.12, -(drone.vx * Math.cos(player.yaw) - drone.vy * Math.sin(player.yaw)) * 0.012)); }
   if (dbg.free) { camera.position.copy(P(...dbg.free.pos)); camera.lookAt(P(...dbg.free.look)); }
 
   // doors
@@ -414,14 +464,14 @@ function tick() {
       if (!same) { pl.userData.lamp = e.l; pl.position.copy(P(e.l.x, e.l.y, e.l.z - (e.l.kind === 'spot' || e.l.kind === 'flush' ? 0.25 : 0.75))); pl.intensity = 0; }
       pl.userData.target = 5.5 * e.l.power * t.lamp * Math.max(0, Math.min(1, (13 - e.d) / 5));
     });
-    $('room').textContent = whereAmI();
-    $('floor').textContent = floorName();
+    $('room').textContent = drone ? 'רחפן' : whereAmI();
+    $('floor').textContent = drone ? `גובה ${Math.max(0, drone.z + 0.65).toFixed(1)} מ'` : floorName();
     if (!$('mapwrap').classList.contains('hidden')) drawMap();
   }
   for (const pl of lampPool) pl.intensity += ((pl.userData.target || 0) - pl.intensity) * Math.min(1, dt * 4);
 
   // eye adaptation: brighter exposure indoors
-  const inside = player.x > -1 && player.x < 6.4 && player.y > 0 && player.y < 9.7 && !(player.feet > L2 - 0.6 && player.x > 2.4 && player.y > 6.4) && !(player.feet < 1 && player.x < 0);
+  const inside = !drone && player.x > -1 && player.x < 6.4 && player.y > 0 && player.y < 9.7 && !(player.feet > L2 - 0.6 && player.x > 2.4 && player.y > 6.4) && !(player.feet < 1 && player.x < 0);
   const want = TOD[tod].exp * (inside ? (TOD[tod].night ? 1.0 : 1.4) : 1);
   expNow += (want - expNow) * Math.min(1, dt * 2.2);
   renderer.toneMappingExposure = expNow;
@@ -536,4 +586,4 @@ hot?.snapshot?.(() => ({ x: player.x, y: player.y, feet: player.feet, yaw: playe
 if (hot?.ready) hot.ready(boot); else boot(hot?.data ?? {});
 
 // debugging / automated checks
-window.__sim = { dbg, player, go, setTime, TOD, hemi, sun, get M() { return M; }, scene, camera, renderer, get B() { return B; }, hotSwap, start: () => $('start').click() };
+window.__sim = { setDrone, get drone() { return drone; }, dbg, player, go, setTime, TOD, hemi, sun, get M() { return M; }, scene, camera, renderer, get B() { return B; }, hotSwap, start: () => $('start').click() };
