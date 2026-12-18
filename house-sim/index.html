@@ -34,6 +34,7 @@
   body.touch.started #joy { display:block; }
   #intro, #help, #loading { position:fixed; inset:0; display:grid; place-items:center; background:rgba(10,13,16,.72); z-index:10; padding:18px; }
   #loading { background:#0d1114; z-index:20; font-size:16px; }
+  #toast { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:15; padding:9px 16px; font-size:14px; pointer-events:none; }
   .card { max-width:520px; width:100%; padding:26px 26px 22px; text-align:right; }
   .card h1 { margin:0 0 6px; font-size:26px; font-weight:700; }
   .card p { margin:0 0 14px; line-height:1.55; opacity:.88; font-size:15px; }
@@ -102,6 +103,7 @@
   <button id="start">כניסה לבית</button>
   <div class="note">הצפון למעלה במפה הקטנה. אפשר לקפוץ בין הקומות מהכפתור "מעבר מהיר".</div>
 </div></div>
+<div id="toast" class="panel hidden"></div>
 <div id="loading">בונה את הבית…</div>
 
 <script type="module" src="js/main.js"></script>

@@ -33,14 +33,30 @@ const camera = new THREE.PerspectiveCamera(72, 1, 0.06, 900);
 camera.rotation.order = 'YXZ';
 
 // ------------------------------------------------------------------ world
-const M = makeMaterials(renderer);
-const B = new Builder();
-buildHouse(B, M);
-buildSite(B, M);
-buildFurniture(B, M);
-buildNeighbor(B, M);
-B.build(scene);
-const updateCats = buildCats(scene);
+// Everything that comes from the plan modules lives in one group, so that a newer version of
+// those modules can be built and swapped in while the page stays open (see "live update" below).
+let M, B, world, doors = [], mirrors = [], updateCats = () => {}, ceilAt = ceilingAt;
+function buildWorld(mods) {
+  const m = mods.makeMaterials(renderer), b = new mods.Builder(), g = new THREE.Group();
+  mods.buildHouse(b, m); mods.buildSite(b, m); mods.buildFurniture(b, m); mods.buildNeighbor(b, m);
+  b.build(g);
+  const cats = mods.buildCats(g);
+  return { m, b, g, cats, doors: makeDoors(b, m, g), mirrors: makeMirrors(b, g), ceilingAt: mods.ceilingAt };
+}
+function useWorld(w) {
+  const old = world ? { g: world, m: M, mirrors } : null;
+  w.doors.forEach((o, i) => { if (doors[i]) o.a = doors[i].a; });
+  M = w.m; B = w.b; world = w.g; doors = w.doors; mirrors = w.mirrors; updateCats = w.cats; ceilAt = w.ceilingAt;
+  scene.add(world);
+  if (old) {
+    scene.remove(old.g);
+    const seen = new Set();
+    const drop = (mat) => { if (!mat || seen.has(mat)) return; seen.add(mat); for (const v of Object.values(mat)) if (v && v.isTexture) v.dispose(); mat.dispose?.(); };
+    for (const o of old.mirrors) o.r.dispose?.();
+    old.g.traverse((o) => { o.geometry?.dispose(); for (const mat of [].concat(o.material || [])) drop(mat); });
+    for (const v of Object.values(old.m)) if (v && v.isMaterial) drop(v);
+  }
+}
 
 // ------------------------------------------------------------------ sky, sun, ambient
 const sky = new Sky();
@@ -78,11 +94,10 @@ const TOD = [
   { name: 'לילה', az: -40, el: 38, sun: 0x9fb4e0, si: 0.22, hemi: 0.14, env: 0.05, sky: 0.03, exp: 0.95, lamp: 1.9, turb: 2, ray: 0.2, night: true },
 ];
 // glossy things that should mirror the sky strongly even though the ambient share of it is kept low
-const SHINY = [[M.glass, 1.6], [M.carPaint, 0.6], [M.carPaint2, 0.6], [M.carPaint3, 0.6], [M.carGlass, 2.2], [M.glassDark, 2.2], [M.water, 4], [M.solar, 3]];
+const shiny = () => [[M.glass, 1.6], [M.carPaint, 0.6], [M.carPaint2, 0.6], [M.carPaint3, 0.6], [M.carGlass, 2.2], [M.glassDark, 2.2], [M.water, 4], [M.solar, 3]];
 let tod = 0;
 const lampPool = [];
 for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffdfb8, 0, 9.5, 1.7); scene.add(l); lampPool.push(l); }
-const emissives = [M.lampShade, M.bulb];
 
 function setTime(i) {
   tod = ((i % TOD.length) + TOD.length) % TOD.length;
@@ -105,7 +120,7 @@ function setTime(i) {
   envRT = pmrem.fromScene(envScene, 0.02);
   scene.environment = roomEnv;
   scene.environmentIntensity = t.env;
-  for (const [m, k] of SHINY) { m.envMap = envRT.texture; m.envMapIntensity = t.sky * k; }
+  for (const [m, k] of shiny()) { m.envMap = envRT.texture; m.envMapIntensity = t.sky * k; }
   scene.background = t.night ? new THREE.Color(0x05070d) : null;
   sky.visible = !t.night;
   M.lampShade.emissiveIntensity = 0.5 + t.lamp * 1.1;
@@ -113,11 +128,10 @@ function setTime(i) {
   M.glassBlock.emissiveIntensity = t.night ? 0.03 : 0.35;
   M.screenOn.emissiveIntensity = 0.55;
   $('tod').textContent = t.name;
-  void emissives;
 }
 
 // ------------------------------------------------------------------ doors (open when you come close)
-const doors = B.doors.map((d) => {
+const makeDoors = (B, M, scene) => B.doors.map((d) => {
   const g = new THREE.Group();
   g.position.copy(P(d.x, d.y, d.z));
   const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
@@ -148,7 +162,7 @@ const doors = B.doors.map((d) => {
 });
 
 // ------------------------------------------------------------------ mirrors (real planar reflections, only while you are near)
-const mirrors = (B.mirrors || []).map((m) => {
+const makeMirrors = (B, scene) => (B.mirrors || []).map((m) => {
   const r = new Reflector(new THREE.PlaneGeometry(m.w, m.h), { textureWidth: isTouch ? 384 : 768, textureHeight: isTouch ? 512 : 1024, color: 0xdfe6e8, clipBias: 0.003 });
   r.position.copy(P(m.x, m.y, m.z));
   r.rotation.y = Math.atan2(m.nx, m.ny);
@@ -157,7 +171,8 @@ const mirrors = (B.mirrors || []).map((m) => {
 });
 
 // ------------------------------------------------------------------ player + input
-const player = new Player(B.colliders, B.floors, ceilingAt);
+useWorld(buildWorld({ makeMaterials, Builder, buildHouse, buildSite, buildFurniture, buildNeighbor, buildCats, ceilingAt }));
+const player = new Player(B.colliders, B.floors, ceilAt);
 const SPOTS = {
   gate: [-3.0, 1.9, ZB, -100, 4],
   living: [2.3, 5.3, 0, -70, -3],
@@ -239,7 +254,7 @@ $('btn-time').addEventListener('click', () => setTime(tod + 1));
 $('btn-map').addEventListener('click', () => toggle('mapwrap'));
 $('btn-help').addEventListener('click', () => toggle('help'));
 $('btn-full').addEventListener('click', fullscreen);
-$('btn-reload').addEventListener('click', () => reload());
+$('btn-reload').addEventListener('click', () => checkVersion(true));
 $('btn-run').addEventListener('click', () => { runLock = !runLock; $('btn-run').classList.toggle('on', runLock); });
 $('help').addEventListener('click', () => $('help').classList.add('hidden'));
 $('start').addEventListener('click', () => {
@@ -418,14 +433,19 @@ function tick() {
 // state survives a republish while the page is open
 const hot = self.claude?.hot;
 
-// reload: fetch the files afresh (past the browser cache) and come back to the same spot
+// ------------------------------------------------------------------ live update
+// While the page is open it looks for a newly deployed version. A change in the plan modules
+// (house, garden, furniture, cats ...) is built and swapped in on the spot: you stay where you
+// stand. Only a change to the page shell itself needs a real reload, which returns you to the same place.
 const KEEP = 'house-sim:state';
-const FILES = [location.href.split(/[?#]/)[0], ...['main', 'geo', 'materials', 'house', 'site', 'kit', 'furniture', 'player', 'neighbor', 'cats'].map((n) => new URL(`./${n}.js`, import.meta.url).href)];
-let reloading = false;
+const WORLD = ['geo', 'materials', 'kit', 'house', 'site', 'furniture', 'neighbor', 'cats'];
+const SHELL = [location.href.split(/[?#]/)[0], ...['main', 'player'].map((n) => new URL(`./${n}.js`, import.meta.url).href)];
+const FILES = [...WORLD.map((n) => new URL(`./${n}.js`, import.meta.url).href), ...SHELL];
+const toast = (text) => { const t = $('toast'); t.textContent = text || ''; t.classList.toggle('hidden', !text); };
+let busy = false;
 async function reload() {
-  if (reloading) return;
-  reloading = true;
-  $('loading').textContent = 'טוען גרסה חדשה…'; $('loading').classList.remove('hidden');
+  busy = true;
+  toast('טוען גרסה חדשה…');
   try { sessionStorage.setItem(KEEP, JSON.stringify({ x: player.x, y: player.y, feet: player.feet, yaw: player.yaw, pitch: player.pitch, tod, started, at: Date.now() })); } catch {}
   try { await Promise.all(FILES.map((f) => fetch(f, { cache: 'reload' }).catch(() => null))); } catch {}
   location.reload();
@@ -433,24 +453,57 @@ async function reload() {
 function kept() {
   try { const d = JSON.parse(sessionStorage.getItem(KEEP) || 'null'); sessionStorage.removeItem(KEEP); return d && Date.now() - d.at < 120000 ? d : null; } catch { return null; }
 }
-// while the page is open, look for a newly deployed version and load it by itself
-async function stamp() {
-  const r = await Promise.all(FILES.map((f) => fetch(f, { method: 'HEAD', cache: 'no-store' }).then((x) => (x.ok ? (x.headers.get('etag') || '').replace(/^W\//, '') + (x.headers.get('last-modified') || '') : '')).catch(() => '')));
-  return r.every((v) => v) ? r.join('|') : '';
+// the plan modules, fetched afresh and linked to each other (not to the copies already loaded)
+async function freshModules() {
+  const src = new Map(), urls = new Map();
+  await Promise.all(WORLD.map(async (n) => { const r = await fetch(new URL(`./${n}.js`, import.meta.url), { cache: 'reload' }); if (!r.ok) throw new Error(n); src.set(n, await r.text()); }));
+  const link = (n, path = []) => {
+    if (urls.has(n)) return urls.get(n);
+    if (!src.has(n) || path.includes(n)) throw new Error('module ' + n);
+    const code = src.get(n).replace(/(\bfrom\s*|\bimport\s*)(['"])\.\/([\w-]+)\.js\2/g, (m, kw, q, dep) => kw + q + link(dep, [...path, n]) + q);
+    const u = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
+    urls.set(n, u);
+    return u;
+  };
+  const mods = {};
+  try { for (const n of WORLD) Object.assign(mods, await import(link(n))); } finally { for (const u of urls.values()) URL.revokeObjectURL(u); }
+  return mods;
+}
+async function hotSwap() {
+  busy = true;
+  toast('מעדכן את הבית…');
+  try {
+    const mods = await freshModules();
+    await new Promise((r) => setTimeout(r, 60)); // let the note paint before the build blocks the frame
+    const w = buildWorld(mods);
+    useWorld(w);
+    player.colliders = B.colliders; player.floors = B.floors; player.ceilingAt = ceilAt;
+    for (const pl of lampPool) pl.userData.lamp = null;
+    setTime(tod);
+    toast('הבית עודכן'); setTimeout(() => toast(''), 1800);
+    busy = false;
+    return true;
+  } catch (e) { console.warn('live update failed', e); busy = false; return false; }
+}
+const stamps = () => Promise.all(FILES.map((f) => fetch(f, { method: 'HEAD', cache: 'no-store' }).then((x) => (x.ok ? (x.headers.get('etag') || '').replace(/^W\//, '') + (x.headers.get('last-modified') || '') : '')).catch(() => '')));
+let base = null, seen = '';
+// force = the reload button: act at once, and reload the page when there is nothing to swap in
+async function checkVersion(force) {
+  if (busy || (!force && document.visibilityState !== 'visible')) return;
+  const now = await stamps();
+  const ok = now.every((v) => v);
+  if (!ok || !base) { if (ok) base = now; if (force) reload(); return; }
+  const changed = now.map((v, i) => v !== base[i]);
+  if (!changed.some(Boolean)) { seen = ''; if (force) reload(); return; }
+  const key = now.join('|');
+  if (!force && key !== seen) { seen = key; return; } // wait until two checks agree: the deploy has settled
+  if (changed.slice(WORLD.length).some(Boolean) || !(await hotSwap())) return reload();
+  base = now; seen = '';
 }
 function watchVersion() {
-  let base = '', seen = '';
-  const check = async () => {
-    if (reloading || document.visibilityState !== 'visible') return;
-    const s = await stamp();
-    if (!s) return;
-    if (!base) { base = s; return; }
-    if (s === base) { seen = ''; return; }
-    if (s === seen) reload(); else seen = s; // the same new version twice in a row = the deploy has settled
-  };
-  check();
-  setInterval(check, 20000);
-  document.addEventListener('visibilitychange', check);
+  checkVersion();
+  setInterval(checkVersion, 15000);
+  document.addEventListener('visibilitychange', () => checkVersion());
 }
 
 function boot(d) {
@@ -464,4 +517,4 @@ hot?.snapshot?.(() => ({ x: player.x, y: player.y, feet: player.feet, yaw: playe
 if (hot?.ready) hot.ready(boot); else boot(hot?.data ?? {});
 
 // debugging / automated checks
-window.__sim = { dbg, player, go, setTime, TOD, hemi, sun, M, scene, camera, renderer, B, start: () => $('start').click() };
+window.__sim = { dbg, player, go, setTime, TOD, hemi, sun, get M() { return M; }, scene, camera, renderer, get B() { return B; }, hotSwap, start: () => $('start').click() };

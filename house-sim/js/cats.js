@@ -36,7 +36,7 @@ function paint(w, h, fn) {
   return t;
 }
 // fine streaks along the lie of the coat
-const ticking = (u, v, o, amt = 0.34) => { const k = 1 - amt / 2 + amt * pn(u * 170, v * 16, 170); o[0] *= k; o[1] *= k; o[2] *= k; };
+const ticking = (u, v, o, amt = 0.34) => { const k = 1 - amt * 0.3 + amt * 0.6 * (0.55 * pn(u * 150, v * 46, 150) + 0.45 * pn(u * 64, v * 90 + 7, 64)); o[0] *= k; o[1] *= k; o[2] *= k; };
 
 let HAIR = null, WHITE = null;
 function shared() {
@@ -53,7 +53,7 @@ function shared() {
 // ---------------------------------------------------------------- coats
 const COAT = {
   tabby: { base: [0.52, 0.45, 0.35], dark: [0.085, 0.07, 0.055], belly: [0.72, 0.63, 0.5], muzzle: [0.93, 0.9, 0.85], bridge: [0.63, 0.46, 0.31], pale: [0.74, 0.66, 0.52], rough: 0.85, ear: 0x6a5846, earIn: 0xc59c8c, nose: 0xc77f74, n: 13, cut: 0.3 },
-  ginger: { base: [0.83, 0.53, 0.24], dark: [0.7, 0.4, 0.15], belly: [0.93, 0.77, 0.55], muzzle: [0.96, 0.91, 0.83], bridge: [0.82, 0.5, 0.27], pale: [0.92, 0.71, 0.46], rough: 0.85, ear: 0xc9793a, earIn: 0xe2a488, nose: 0xcb8068, n: 12, cut: 0.25 },
+  ginger: { base: [0.83, 0.53, 0.24], dark: [0.64, 0.35, 0.13], belly: [0.93, 0.77, 0.55], muzzle: [0.96, 0.91, 0.83], bridge: [0.82, 0.5, 0.27], pale: [0.92, 0.71, 0.46], rough: 0.85, ear: 0xb5682e, earIn: 0xe2a488, nose: 0xcb8068, n: 14, cut: 0.15 },
 };
 const BLACK = [0.062, 0.062, 0.07], WHITEF = [0.95, 0.94, 0.92];
 
@@ -77,7 +77,7 @@ function tuxedoBody(kind) {
     if (kind === 'body') {
       const half = 0.55 + 0.45 * sstep(0.12, 0.4, v) + 0.75 * sstep(0.62, 0.85, v) + 0.6 * sstep(0.9, 1, v);
       w = sstep(-0.12, 0.12, half + 0.5 * (pn(u * 7, v * 7, 7) - 0.5) - away);
-    } else if (kind === 'front') w = sstep(0.1, 0.22, v + 0.2 * (pn(u * 6, v * 5, 6) - 0.5));
+    } else if (kind === 'front') w = 1;
     else if (kind === 'hind') w = sstep(0.5, 0.62, v + 0.2 * (pn(u * 6, v * 5, 6) - 0.5));
     mix3(BLACK, WHITEF, w, o);
     ticking(u, v, o, 0.22 + 0.1 * w);
@@ -246,8 +246,8 @@ function makeHead(o) {
   g.add(furred(geo, paint(512, 256, o.paint), { rough: o.rough, rep: [26, 13], len: 0.004 }));
   const at = (x, y, z, k = 1) => { const l = Math.hypot(x, y, z); d[0] = x / l; d[1] = y / l; d[2] = z / l; const r = skullR(d, o.cheek) * k; return V(d[0] * r, d[1] * r, d[2] * r); };
   // ears: half-cone shells, a pink lining inside
-  const earGeo = new THREE.ConeGeometry(0.03, 0.058, 14, 3, true, Math.PI * 0.86, Math.PI * 1.28);
-  earGeo.translate(0, 0.029, 0);
+  const earGeo = new THREE.CylinderGeometry(0.004, 0.03, 0.043, 14, 3, true, Math.PI, Math.PI);
+  earGeo.translate(0, 0.0215, 0); earGeo.scale(1.08, 1, 0.55);
   const earOut = new THREE.MeshStandardMaterial({ color: o.ear, roughness: 0.9, side: THREE.DoubleSide });
   const earIn = new THREE.MeshStandardMaterial({ color: o.earIn, roughness: 0.8, side: THREE.BackSide });
   g.userData.ears = [];
@@ -297,7 +297,7 @@ function poseHead(h, c, f, u) {
 
 // ---------------------------------------------------------------- a cat = lofted parts + a head
 function part(group, ctrl, map, o) {
-  const L = new Loft(o.rings || 18, o.segs || 12);
+  const L = new Loft(o.rings || 26, o.segs || 14);
   L.set(ctrl, o.up, o.capA, o.capB);
   const m = furred(L.geo, map, { rough: o.rough, rep: o.rep || [8, 10], len: o.len || 0.005 });
   group.add(m);
@@ -424,7 +424,7 @@ export function buildCats(scene) {
   const place = (cat, x, y, z, yaw) => { cat.g.position.copy(P(x, y, z)); cat.g.rotation.y = yaw; cat.pos = cat.g.position; scene.add(cat.g); cats.push(cat); };
   // bowl against the wall in front of the fridge; the cat faces it from the open floor
   place(tabbyEating(), 1.668, 8.136, 0, Math.atan2(-0.86, -0.51));
-  place(tuxedoOnBack(), 4.42, 1.44, 0.5, Math.PI);
+  place(tuxedoOnBack(), 4.5, 1.44, 0.5, Math.PI);
   place(gingerCurled(), 2.2, 3.0, 0.5, 0.6);
   let last = -1;
   return (t, cam) => {
