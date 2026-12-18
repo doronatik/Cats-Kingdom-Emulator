@@ -67,10 +67,39 @@ export function buildSite(B, M) {
   B.floor(GX1, 12, -3.0, 0, ZA);
   B.floor(GX0, GX1, -3.0, GY, ZA);
   B.floor(-3.3, GX0, -3.0, 0, ZA);
-  B.collide(-3.2, GX0, -0.06, 0.0, -1.0, ZA, true);
   B.collide(GX0 - 0.06, GX0, GY, 0.0, -1.0, ZA, true);
   B.collide(GX1, GX1 + 0.06, GY, 0.0, -1.0, ZA, true);
-  B.box(-3.05, GX0, -0.1, 0.03, ZA, ZA + 0.03, M.coping);
+  // the garden's edge is a rockery ("masla'a"): rough limestone boulders in two courses, no blocks
+  { const rock = (x, y, z, rx, ry, rz, seed) => {
+      const g = new THREE.IcosahedronGeometry(1, 2), p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
+        const hs = Math.sin(vx * 12.9898 + vy * 78.233 + vz * 37.719 + seed * 4.37) * 43758.5453;
+        const k = 1 + 0.2 * Math.sin(vx * 2.3 + seed) * Math.cos(vz * 1.9 + seed * 1.3) + 0.13 * Math.sin(vy * 3.1 + seed * 2.1) + (hs - Math.floor(hs) - 0.5) * 0.09;
+        p.setXYZ(i, vx * k, Math.max(-0.8, Math.min(0.86, vy * k)), vz * k);
+      }
+      g.computeVertexNormals();
+      B.put(M.rock, g, x, y, z, seed * 1.7, rx, rz, ry, true);
+      g.dispose();
+    };
+    let sd = 11; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    for (const [xa, xb] of [[-3.0, GX0], [GX1, 1.5]]) {
+      B.box(xa + 0.12, Math.min(xb, 1.3) - 0.12, -0.02, 0.04, ZB, ZA - 0.04, M.soil);
+      // a boulder right at each side of the steps
+      { const xe = xa < -1 ? xb - 0.23 : xa + 0.23; rock(xe, 0.17, ZB + 0.12, 0.25, 0.26, 0.27, 7 + xe); rock(xe, 0.02, ZA - 0.09, 0.24, 0.2, 0.19, 3 + xe); }
+      B.collide(xa - 0.2, Math.min(xb, 1.3), -0.06, 0.42, -1.0, ZA, true);
+      for (let x = xa < -1 ? xa + 0.3 : xa + 0.62; x < (xa < -1 ? xb - 0.42 : xb - 0.25); ) {   // lower course, big boulders
+        const rx = 0.27 + R() * 0.12, far = x > 0.9 ? 0.6 : 1;
+        rock(x, (0.2 + R() * 0.06) * far, ZB + 0.1 + R() * 0.05, rx, (0.25 + R() * 0.07) * far, 0.24 + R() * 0.06, R() * 40);
+        x += rx * 1.45 + R() * 0.08;
+      }
+      for (let x = xa < -1 ? xa + 0.22 : xa + 0.52; x < (xa < -1 ? xb - 0.3 : xb - 0.15); ) {   // upper course, set back into the bank
+        const rx = 0.2 + R() * 0.1;
+        rock(x, 0.02 + R() * 0.05, ZA - 0.1 + R() * 0.05, rx, 0.2 + R() * 0.05, 0.17 + R() * 0.05, R() * 40);
+        x += rx * 1.5 + R() * 0.06;
+      }
+    }
+  }
   [[0, -0.3, -0.51], [-0.3, -0.6, -0.37], [-0.6, GY, -0.235]].forEach(([y1, y0, h]) => {
     B.box(GX0, GX1, y0 - 0.3, y1, -1.0, h, M.patioTile, { bottom: false });
     B.floor(GX0, GX1, y0, y1, h);

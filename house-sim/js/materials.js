@@ -495,6 +495,7 @@ export function makeMaterials(renderer) {
   M.coping = std({ map: T(noiseTex(256, 62, 0xd9d2c2, 0.15, 0.08)), roughness: 0.8 }, { uvScale: 1 });
   M.grass = std({ map: T(grassTex(1024, 71)), roughness: 1 }, { uvScale: 3.5 });
   M.grassFar = std({ map: T(grassTex(512, 72)), roughness: 1, color: 0xd6dcc0 }, { uvScale: 9 });
+  M.rock = std({ map: T(noiseTex(256, 77, 0xb5a892, 0.32, 0.22, [8, 32, 64])), roughness: 0.95 }, { uvScale: 0.7 });
   M.soil = std({ map: T(noiseTex(256, 73, 0x5a4332, 0.4, 0.2)), roughness: 1 }, { uvScale: 1 });
   M.asphalt = std({ map: T(noiseTex(512, 74, 0x4a4b4d, 0.18, 0.25, [16, 64, 128])), roughness: 0.95 }, { uvScale: 3 });
   M.sidewalk = std({ map: T(tilesCanvas(512, 4, 0xb4b0a8, '#8a867e', 75, 0.12).col), roughness: 0.9 }, { uvScale: 1.6 });
