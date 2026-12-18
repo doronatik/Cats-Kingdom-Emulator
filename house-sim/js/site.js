@@ -207,8 +207,12 @@ export function buildSite(B, M) {
   const SW0 = ZB + 2.0, SW1 = SW0 + 0.6;
   fence(NW, ARC[7], SW0, SW1, IR);
   fence(ARC[7], ARC[6], SW0, SW1, IR);
-  fence(ARC[5], ARC[4], SW0, SW1, IR);
-  fence(ARC[4], ARC[3], SW0, SW1, IR);
+  // between the pedestrian gate and the driveway gate: the same 2 m wall, with no fence on top
+  const GN = [-5.09, 6.72];   // north end of the driveway gate, in line with the car port
+  fence(ARC[5], ARC[4], SW0, SW0);
+  fence(ARC[4], ARC[3], SW0, SW0);
+  fence(ARC[3], ARC[2], SW0, SW0);
+  fence(ARC[2], GN, SW0, SW0);
   fence([-4.1, 1.62], [-2.95, 1.62], 0.5, 0.5, { mat: M.plaster });
   // pedestrian gate ("sha'ar") between ARC[6] and ARC[5]
   { const a = ARC[6], b = ARC[5];
@@ -223,9 +227,9 @@ export function buildSite(B, M) {
     B.collideO(cx, cy, len + 0.3, 0.3, -1.5, gT + 0.3, rot, true);
     // letter box + intercom on the post
     B.obox(a[0] + ux * 0.02 + uy * 0.2, a[1] + uy * 0.02 - ux * 0.2, 0.26, 0.1, 0.55, 0.9, rot, M.iron); }
-  // sliding driveway gate along the street (two bays)
-  { const pts = [ARC[3], ARC[2], ARC[1], ARC[0]];
-    for (let i = 0; i < 3; i++) {
+  // sliding driveway gate, only in front of the car port (two leaves)
+  { const pts = [GN, [(GN[0] + ARC[0][0]) / 2, (GN[1] + ARC[0][1]) / 2], ARC[0]];
+    for (let i = 0; i < 2; i++) {
       const a = pts[i], b = pts[i + 1];
       const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy), rot = Math.atan2(dy, dx);
       const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
