@@ -59,17 +59,23 @@ export function buildSite(B, M) {
   B.box(-6.9, 0, 9.7, 21.9, -1.0, ZB, M.pavers, { bottom: false });
 
   // the plot: west zone (pavers, 44.55) and garden zone (lawn, 45.10)
-  B.prism([[-0.6, -3], [1.75, -3], [1.75, 9.7], ...ARC.slice(0, -1)], -1.0, ZB, { top: M.pavers, side: M.concrete, bottom: null });
-  B.prism([[2.55, -3], [11.8, -3], [10.85, 9.7], [1.75, 9.7], [1.75, -1.9], [2.55, -1.9]], -1.0, ZA, { top: M.grass, side: M.stone, bottom: null });
-  B.floor(1.75, 12, -1.9, 9.7, ZA);
-  B.floor(2.55, 12, -3.0, -1.9, ZA);
-  B.collide(1.65, 1.75, -1.9, 0.0, -1.0, ZA, true);
-  B.collide(1.75, 2.55, -1.95, -1.9, -1.0, ZA, true);
-  B.box(1.63, 1.77, -1.92, 0.0, ZA, ZA + 0.03, M.coping);
-  // three steps from the entry level up to the garden (north strip)
-  [[1.75, 2.02, -0.51], [2.02, 2.29, -0.37], [2.29, 2.55, -0.235]].forEach(([x0, x1, h]) => {
-    B.box(x0, x1 + 0.3, -2.9, -1.9, -1.0, h, M.patioTile, { bottom: false });
-    B.floor(x0, x1, -3.0, -1.9, h);
+  // The paving stops at the line of the house's north face (y = 0): everything north of it is garden.
+  B.prism([[1.75, 0], [1.75, 9.7], ...ARC.slice(0, 7)], -1.0, ZB, { top: M.pavers, side: M.concrete, bottom: null });
+  const GX0 = -1.2, GX1 = -0.15, GY = -0.9;   // steps up to the garden, cut into its south edge
+  B.prism([NW, [11.8, -3], [10.85, 9.7], [1.75, 9.7], [1.75, 0], [GX1, 0], [GX1, GY], [GX0, GY], [GX0, 0], ARC[6], ARC[7]], -1.0, ZA, { top: M.grass, side: M.stone, bottom: null });
+  B.floor(1.75, 12, 0, 9.7, ZA);
+  B.floor(GX1, 12, -3.0, 0, ZA);
+  B.floor(GX0, GX1, -3.0, GY, ZA);
+  B.floor(-3.3, GX0, -3.0, 0, ZA);
+  B.collide(-3.2, GX0, -0.06, 0.0, -1.0, ZA, true);
+  B.collide(GX1, 0.0, -0.06, 0.0, -1.0, ZA, true);
+  B.collide(GX0 - 0.06, GX0, GY, 0.0, -1.0, ZA, true);
+  B.collide(GX1, GX1 + 0.06, GY, 0.0, -1.0, ZA, true);
+  B.box(-3.05, GX0, -0.1, 0.03, ZA, ZA + 0.03, M.coping);
+  B.box(GX1, 0.0, -0.1, 0.03, ZA, ZA + 0.03, M.coping);
+  [[0, -0.3, -0.51], [-0.3, -0.6, -0.37], [-0.6, GY, -0.235]].forEach(([y1, y0, h]) => {
+    B.box(GX0, GX1, y0 - 0.3, y1, -1.0, h, M.patioTile, { bottom: false });
+    B.floor(GX0, GX1, y0, y1, h);
   });
 
   // paved terrace under the east pergola + paths
@@ -153,7 +159,8 @@ export function buildSite(B, M) {
     F.collide(-0.6, 0.6, -0.35, 0.35, 0, 0.5);
   }
   // trees and shrubs in the garden
-  oliveTree(frame(B, 3.45, -2.2, ZA), M);
+  // the old olive tree stands in the north-west corner, by the street wall (its canopy is trimmed on the house side)
+  oliveTree(frame(B, -1.8, -0.75, ZA, -Math.PI / 2), M);
   tree(frame(B, 10.1, -1.2, ZA), M, 3.4, 1.25, M.leaf, M.leafLight, 0.1);
   for (let i = 0; i < 12; i++) { const a = i * 2.39996, r = 0.5 + (i % 4) * 0.22; frame(B, 10.1, -1.2, ZA).sphere(M.lemon, Math.cos(a) * r, Math.sin(a) * r, 2.0 + (i % 5) * 0.28, 0.05, 1, 1, 1.2, 8); }
   tree(frame(B, 9.75, 8.1, ZA), M, 3.9, 1.5, M.leafOlive, M.leafDark, 0.16);

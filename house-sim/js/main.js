@@ -372,7 +372,7 @@ function whereAmI() {
   if (z > 2) return '';
   if (player.x < 0.2 && player.y > 6.6) return 'חניה מקורה';
   if (player.x < 0 && player.y > 2.9 && player.x > -1.5 && player.y < 6.6) return 'כניסה לבית';
-  if (player.x < 1.75) return player.y > 1.7 ? 'חניה' : 'שביל כניסה';
+  if (player.x < 1.75) return player.y < 0 ? 'גינה' : player.y > 1.7 ? 'חניה' : 'שביל כניסה';
   if (player.x > 6.4 && player.x < 8.8 && player.y > -0.3 && player.y < 4.9) return 'פרגולה';
   return 'גינה';
 }
