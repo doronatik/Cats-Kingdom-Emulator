@@ -287,6 +287,30 @@ function grassTex(size, seed) {
   });
 }
 
+// open field: grass with big soft patches of different greens
+function fieldTex(size, seed) {
+  const n = fbm(size, seed, [2, 4, 8, 32, 128], 0.6);
+  const n2 = fbm(size, seed + 9, [3, 6], 0.5);
+  const r = rng(seed + 1);
+  return pixels(size, (x, y) => {
+    const c = mix(mix(hex(0x5c8a2e), hex(0x8fb04a), n[y * size + x]), hex(0xa9b860), Math.max(0, n2[y * size + x] - 0.55) * 1.2);
+    return mul(c, 0.86 + r() * 0.28);
+  });
+}
+function barkTex(size, seed) {
+  const n = fbm(size, seed, [4, 16, 64], 0.6);
+  const r = rng(seed + 2);
+  const col = new Float32Array(size);
+  for (let x = 0; x < size; x++) col[x] = r();
+  return pixels(size, (x, y) => {
+    // long vertical furrows that wander a little
+    const xx = (x + Math.round(n[y * size + x] * 10)) % size;
+    const furrow = Math.abs(((xx * 14) / size) % 1 - 0.5) * 2;
+    const k = 0.55 + furrow * 0.55 + (col[xx] - 0.5) * 0.25 + (n[y * size + x] - 0.5) * 0.35 + (r() - 0.5) * 0.12;
+    return mul(hex(0x6a5644), k);
+  });
+}
+
 function rugTex(size, seed, a, b, c) {
   return canvas(size, (ctx) => {
     ctx.fillStyle = a; ctx.fillRect(0, 0, size, size);
@@ -346,6 +370,73 @@ function screenTex() {
     g.addColorStop(0, '#0b1020'); g.addColorStop(1, '#16223a');
     ctx.fillStyle = g; ctx.fillRect(0, 0, 256, 256);
   });
+}
+
+// A card of leaves: colour everywhere (so filtered edges never go dark) + alpha only where a leaf is.
+function leafCardTex(size, seed, base, big) {
+  const r = rng(seed);
+  const b = hex(base);
+  const col = canvas(size, (ctx) => {
+    ctx.fillStyle = `rgb(${mul(b, 0.8).map((v) => v | 0).join(',')})`;
+    ctx.fillRect(0, 0, size, size);
+  });
+  const msk = canvas(size, (ctx) => { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, size, size); });
+  const cc = col.getContext('2d'), mc = msk.getContext('2d');
+  const n = big ? 30 : 230;
+  const leaves = [];
+  for (let i = 0; i < n; i++) {
+    // denser towards the middle, ragged outline
+    const a = r() * Math.PI * 2, d = Math.pow(r(), 0.62) * 0.455 * size * (0.82 + 0.18 * Math.sin(a * 3 + seed));
+    leaves.push({ x: size / 2 + Math.cos(a) * d, y: size / 2 + Math.sin(a) * d, rot: r() * Math.PI * 2, l: size * (big ? 0.2 : 0.075) * (0.7 + r() * 0.6), shade: r() });
+  }
+  leaves.sort((p, q) => p.shade - q.shade); // dark ones behind, light ones in front
+  for (const lf of leaves) {
+    const k = 0.55 + lf.shade * 0.75;
+    const c = mix(mul(b, k), [b[0] * k + 26, b[1] * k + 22, b[2] * k * 0.8], lf.shade * 0.6).map((v) => Math.max(0, Math.min(255, v)) | 0);
+    const w = lf.l * (big ? 0.36 : 0.42);
+    for (const [ctx, fill] of [[cc, `rgb(${c.join(',')})`], [mc, '#fff']]) {
+      ctx.save();
+      ctx.translate(lf.x, lf.y); ctx.rotate(lf.rot);
+      ctx.beginPath();
+      ctx.moveTo(-lf.l / 2, 0);
+      ctx.quadraticCurveTo(0, -w, lf.l / 2, 0);
+      ctx.quadraticCurveTo(0, w, -lf.l / 2, 0);
+      ctx.fillStyle = fill; ctx.fill();
+      if (ctx === cc) { ctx.strokeStyle = `rgba(${Math.min(255, c[0] + 40)},${Math.min(255, c[1] + 40)},${c[2]},0.55)`; ctx.lineWidth = Math.max(1, size / 256); ctx.beginPath(); ctx.moveTo(-lf.l / 2, 0); ctx.lineTo(lf.l / 2, 0); ctx.stroke(); }
+      ctx.restore();
+    }
+  }
+  const cd = cc.getImageData(0, 0, size, size).data, md = mc.getImageData(0, 0, size, size).data;
+  const out = new Uint8Array(size * size * 4);
+  for (let i = 0; i < size * size; i++) { out[i * 4] = cd[i * 4]; out[i * 4 + 1] = cd[i * 4 + 1]; out[i * 4 + 2] = cd[i * 4 + 2]; out[i * 4 + 3] = md[i * 4]; }
+  // hand-made mip chain that keeps the leaf coverage constant, so crowns do not thin out with distance
+  const TH = 102; // = alphaTest 0.4
+  const cover = (d) => { let c = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > TH) c++; return c / (d.length / 4); };
+  const want = cover(out);
+  const mips = [{ data: out, width: size, height: size }];
+  let prev = out, w = size;
+  while (w > 1) {
+    const nw = w >> 1, d = new Uint8Array(nw * nw * 4);
+    for (let y = 0; y < nw; y++) for (let x = 0; x < nw; x++) for (let k = 0; k < 4; k++) {
+      const i = (y * 2 * w + x * 2) * 4 + k;
+      d[(y * nw + x) * 4 + k] = (prev[i] + prev[i + 4] + prev[i + w * 4] + prev[i + w * 4 + 4]) >> 2;
+    }
+    let lo = 0.5, hi = 8;
+    for (let it = 0; it < 12; it++) {
+      const m = (lo + hi) / 2; let c = 0;
+      for (let i = 3; i < d.length; i += 4) if (d[i] * m > TH) c++;
+      if (c / (nw * nw) < want) lo = m; else hi = m;
+    }
+    for (let i = 3; i < d.length; i += 4) d[i] = Math.min(255, d[i] * hi);
+    mips.push({ data: d, width: nw, height: nw });
+    prev = d; w = nw;
+  }
+  const t = new THREE.DataTexture(out, size, size, THREE.RGBAFormat);
+  t.mipmaps = mips;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.generateMipmaps = false; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
 }
 
 export function makeMaterials(renderer) {
@@ -451,12 +542,33 @@ export function makeMaterials(renderer) {
   M.water = new THREE.MeshPhysicalMaterial({ color: 0x9fd3de, roughness: 0.05, transparent: true, opacity: 0.55 });
   Object.assign(M.water.userData, { cast: false });
 
-  const leaf = (seed, a) => std({ map: T(noiseTex(128, seed, a, 0.6, 0.4, [8, 16, 32])), roughness: 1, flatShading: true }, { uvScale: 0.6 });
-  M.leaf = leaf(121, 0x4f7f2e);
-  M.leafDark = leaf(122, 0x33592a);
-  M.leafOlive = leaf(123, 0x7c8f62);
-  M.leafLight = leaf(124, 0x86ab45);
-  M.bark = std({ map: T(noiseTex(128, 125, 0x5d4a3a, 0.5, 0.3, [4, 32, 64])), roughness: 1 }, { uvScale: 0.5 });
+  // foliage: alpha-tested cards of leaves. `.userData.small` is the large-leaf variant used for shrubs and pot plants.
+  M.wind = { value: 0 };
+  const leafMat = (seed, a, big) => {
+    const m = new THREE.MeshStandardMaterial({ map: leafCardTex(big ? 256 : 512, seed, a, big), alphaTest: 0.4, roughness: 0.8, metalness: 0 });
+    Object.assign(m.userData, { foliage: true, noAO: true });
+    if (!big) {
+      // a little sway and rustle in the tree crowns
+      m.onBeforeCompile = (sh) => {
+        sh.uniforms.uTime = M.wind;
+        sh.vertexShader = 'uniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+          float wph = position.x * 0.31 + position.z * 0.23;
+          transformed.x += sin(uTime * 1.15 + wph) * 0.03 + sin(uTime * 3.1 + position.y * 2.1 + wph * 5.0) * 0.012;
+          transformed.z += cos(uTime * 0.9 + wph * 1.4) * 0.025 + cos(uTime * 2.6 + position.x * 2.3) * 0.01;`);
+      };
+      m.customProgramCacheKey = () => 'leafwind';
+    }
+    return m;
+  };
+  const leaf = (seed, a) => { const m = leafMat(seed, a, false); m.userData.small = leafMat(seed + 50, a, true); return m; };
+  M.leaf = leaf(121, 0x4d7a2c);
+  M.leafDark = leaf(122, 0x35592a);
+  M.leafOlive = leaf(123, 0x76895c);
+  M.leafLight = leaf(124, 0x7da23f);
+  M.leafSolid = std({ map: T(noiseTex(128, 126, 0x3f6b2c, 0.5, 0.3, [8, 16, 32])), roughness: 0.8 }, { uvScale: 0.4 });
+  M.field = std({ map: T(fieldTex(1024, 76)), roughness: 1 }, { uvScale: 26 });
+  M.bark = std({ map: T(barkTex(256, 125)), roughness: 1 }, { ownUV: true });
+  M.cardboard = std({ map: T(noiseTex(128, 131, 0xb48e60, 0.18, 0.1, [8, 64])), roughness: 0.95 }, { uvScale: 0.8 });
   M.terracotta = std({ color: 0xb5673f, roughness: 0.85 });
   M.flowerRed = std({ color: 0xd2364a, roughness: 0.8 });
   M.flowerYellow = std({ color: 0xf2c230, roughness: 0.8 });
@@ -466,6 +578,7 @@ export function makeMaterials(renderer) {
 
   M.carPaint = std({ color: 0x7c141b, roughness: 0.28, metalness: 0.35 });
   M.carPaint2 = std({ color: 0xaeb4ba, roughness: 0.3, metalness: 0.5 });
+  M.carPaint3 = std({ color: 0x2b3a4a, roughness: 0.3, metalness: 0.45 });
   M.carGlass = std({ color: 0x10161b, roughness: 0.05, metalness: 0.6 });
   M.tailLight = std({ color: 0x7a0d10, emissive: 0x400000, roughness: 0.3 });
   M.headLight = std({ color: 0xf4f6f8, emissive: 0x555555, roughness: 0.1 });

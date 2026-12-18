@@ -57,6 +57,12 @@ const envScene = new THREE.Scene();
 const envSky = new Sky();
 envSky.scale.setScalar(4000);
 envScene.add(envSky);
+// what glossy things mirror below the horizon: ground, and a dark band of far trees
+const envGround = new THREE.Mesh(new THREE.CircleGeometry(600, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x2b3320 }));
+envGround.position.y = -2;
+const envBand = new THREE.Mesh(new THREE.CylinderGeometry(300, 300, 34, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0x1f2a18, side: THREE.BackSide }));
+envBand.position.y = 12;
+envScene.add(envGround, envBand);
 let envRT = null;
 // neutral room light for everything that is not in SHINY, so indoor gloss does not mirror the sky
 const roomEnv = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
@@ -68,7 +74,7 @@ const TOD = [
   { name: 'לילה', az: -40, el: 38, sun: 0x9fb4e0, si: 0.22, hemi: 0.14, env: 0.05, sky: 0.03, exp: 0.95, lamp: 1.9, turb: 2, ray: 0.2, night: true },
 ];
 // glossy things that should mirror the sky strongly even though the ambient share of it is kept low
-const SHINY = [[M.glass, 1.6], [M.carPaint, 0.9], [M.carPaint2, 0.9], [M.carGlass, 4], [M.water, 4], [M.solar, 3]];
+const SHINY = [[M.glass, 1.6], [M.carPaint, 0.6], [M.carPaint2, 0.6], [M.carPaint3, 0.6], [M.carGlass, 2.2], [M.water, 4], [M.solar, 3]];
 let tod = 0;
 const lampPool = [];
 for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffdfb8, 0, 9.5, 1.7); scene.add(l); lampPool.push(l); }
@@ -305,7 +311,7 @@ if (!new URLSearchParams(location.search).has('noao')) {
     gtao._overrideVisibility = function () {
       over();
       const cache = this._visibilityCache;
-      scene.traverse((o) => { if (o.visible && (o === sky || o.isReflector || (o.isMesh && o.material && o.material.transparent))) { o.visible = false; cache.push(o); } });
+      scene.traverse((o) => { if (o.visible && (o === sky || o.isReflector || (o.isMesh && o.material && (o.material.transparent || o.material.userData.noAO)))) { o.visible = false; cache.push(o); } });
     };
     composer.addPass(gtao);
     composer.addPass(new OutputPass());
@@ -345,6 +351,7 @@ function tick() {
     const run = runLock || keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(joy.x, joy.y) > 0.97;
     player.update(dt, f, s, run);
   }
+  M.wind.value = now / 1000;
   camFeet += (player.feet - camFeet) * Math.min(1, dt * 13);
   camera.position.set(player.x, camFeet + (player.eyeZ - player.feet), player.y);
   camera.rotation.set(player.pitch, player.yaw, 0);

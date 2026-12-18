@@ -178,8 +178,9 @@ export function buildHouse(B, M) {
   B.floor(0, 6.4, 0, 9.7, 0);
 
   W([1.7, 0.1], [6.4, 0.1], 0.2, g0, g1, E, [
-    { s0: 1.5, s1: 2.2, z0: 0.95, z1: 2.25, kind: 'window' },
+    { s0: 1.3, s1: 2.0, z0: 0.95, z1: 2.25, kind: 'window' },
     { s0: 2.35, s1: 3.05, z0: 0.95, z1: 2.25, kind: 'window' },
+    { s0: 3.4, s1: 4.1, z0: 0.95, z1: 2.25, kind: 'window' },
   ]);
   W([6.3, 0.2], [6.3, 4.4], 0.2, g0, g1, E, [{ s0: 1.8, s1: 3.6, z0: 0, z1: 2.3, kind: 'slider' }]);
   // stair wall: one piece for all floors, with the two glass-block strips
@@ -399,14 +400,23 @@ export function buildHouse(B, M) {
   B.panel(dA, dB, 0.2, [[0, a0], [DL, a0], [DL, U(0.1)], [0, U(2.75)]], { plus: int, minus: ext, edge: ext });
   B.collideO((dA[0] + dB[0]) / 2, (dA[1] + dB[1]) / 2, DL, 0.2, a0, 9, Math.atan2(dB[1] - dA[1], dB[0] - dA[0]), true);
   // closed, unused roof space in the north-east ("halal sagur lelo shimush")
-  B.panel([2.75, 0.2], [2.75, 4.4], 0.1, [[0, L2], [4.2, L2], [4.2, U(4.4)], [3.8, U(4.0)], [0, U(0.2)]], I);
-  B.collide(2.7, 2.8, 0.2, 4.4, L2, 9.2, true);
+  // its west wall, with the door just to the right of the top of the stairs (y 3.45 .. 4.25)
+  const cdY0 = 3.45, cdY1 = 4.25, cdH = 2.0;
+  B.panel([2.75, 0.2], [2.75, 4.4], 0.1, [[0, L2], [cdY0 - 0.2, L2], [cdY0 - 0.2, L2 + cdH], [cdY1 - 0.2, L2 + cdH], [cdY1 - 0.2, L2], [4.2, L2], [4.2, U(4.4)], [3.8, U(4.0)], [0, U(0.2)]], { plus: int, minus: int, edge: int });
+  B.collide(2.7, 2.8, 0.2, cdY0, L2, 9.2, true);
+  B.collide(2.7, 2.8, cdY1, 4.4, L2, 9.2, true);
+  B.collide(2.7, 2.8, cdY0, cdY1, L2 + cdH, 9.2, true);
+  B.box(2.68, 2.82, cdY0 - 0.045, cdY0, L2, L2 + cdH + 0.045, M.white);
+  B.box(2.68, 2.82, cdY1, cdY1 + 0.045, L2, L2 + cdH + 0.045, M.white);
+  B.box(2.68, 2.82, cdY0, cdY1, L2 + cdH, L2 + cdH + 0.045, M.white);
+  B.doors.push({ x: 2.75, y: cdY0 + 0.005, z: L2 + 0.005, w: cdY1 - cdY0 - 0.01, h: cdH - 0.01, a0: Math.PI / 2, swing: -1, style: 'interior', cx: 2.75, cy: (cdY0 + cdY1) / 2 });
   W([2.8, 4.4], [6.2, 4.4], 0.2, L2, U(4.5), I);
   // guard at the open side of the stair hole
   B.box(xStartL - 0.1, xStartL, 5.4, 6.3, L2, L2 + 0.95, int);
   B.collide(xStartL - 0.1, xStartL, 5.35, 6.3, L2, L2 + 0.95, true);
   // low-headroom limits under the roof slopes (keep the walker where H > 1.25)
   B.collide(-0.6, 2.8, 0.2, 0.75, L2, 9, false);
+  B.collide(2.8, 6.2, 0.2, 0.75, L2, 9, false);
   B.collide(-0.6, 2.3, 7.2, 7.7, L2, 9, false);
 
   // =========================================================== ROOF  (1) clay tiles, grey-blue, 52%
@@ -473,6 +483,7 @@ export function buildHouse(B, M) {
   room('פינת מחשב', -0.6, 3.04, 4.35, 6.3, L1);
   room('חדר שינה', -1.0, 2.3, 6.3, 9.7, L1);
   room('ממ"ד', 2.5, 6.0, 6.4, 9.7, L1);
+  room('חלל ללא שימוש', 2.8, 6.4, 0, 4.4, L2);
   room('עליית גג', -0.6, 3.31, 0, 7.9, L2);
   room('מרפסת גג', 2.5, 6.0, 6.5, 9.7, L2 - 0.1);
 
@@ -480,7 +491,7 @@ export function buildHouse(B, M) {
   lamp(4.4, 2.2, g1, 1.1, 'pendant'); lamp(1.3, 2.6, g1, 0.9, 'dining'); lamp(1.7, 5.4, g1, 0.8); lamp(3.6, 8.0, g1, 1.1); lamp(0.65, 8.7, g1, 0.5);
   lamp(4.5, 2.2, f1, 1.0, 'pendant'); lamp(1.5, 3.3, f1, 0.7); lamp(1.9, 1.1, f1, 0.5); lamp(1.3, 5.3, f1, 0.8); lamp(0.75, 7.9, f1, 0.9, 'pendant'); lamp(4.1, 8.0, f1, 0.9);
   lamp(4.6, 5.35, f1, 0.6);
-  lamp(1.3, 3.9, 8.55, 0.9, 'spot'); lamp(0.9, 6.3, 7.6, 0.6, 'spot');
+ lamp(4.5, 3.4, 8.6, 0.7, 'spot');
 
   return { hole, hLand1, hLand2, xStartL, xTopU };
 }

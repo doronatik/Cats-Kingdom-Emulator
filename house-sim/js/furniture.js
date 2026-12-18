@@ -70,12 +70,12 @@ export function buildFurniture(B, M) {
     for (const x of [-0.8, 0.8]) F.box(M.iron, x - 0.015, x + 0.015, -0.15, 0.15, 0, 0.12);
     plant(F.sub(0.72, 0, 0.5), M, 0.35, 'small'); books(F, M, -0.85, -0.55, 0.0, 0.5, 0.18, 9); }
   tv(4.15, 4.385, 0.72, 1.3, 0, -1);
-  floorLamp(at(2.95, 0.6), M);
-  plant(at(5.8, 0.6), M, 1.7, 'tree');
+  floorLamp(at(2.72, 0.62), M);
+  plant(at(5.92, 0.55), M, 1.7, 'tree');
   plant(at(5.75, 4.05), M, 1.1, 'snake');
   frameArt(M.art1, 6.195, 1.05, 1.55, 0.9, 0.65, -1, 0);
   rod(6.15, 1.6, 6.15, 4.2, 2.42); curtain(6.15, 1.65, 6.15, 2.0, 0.03, 2.42); curtain(6.15, 3.8, 6.15, 4.18, 0.03, 2.42);
-  rod(3.0, 0.26, 4.95, 0.26, 2.4); curtain(3.02, 0.26, 3.2, 0.26, 0.6, 2.4); curtain(4.75, 0.26, 4.93, 0.26, 0.6, 2.4); curtain(3.9, 0.26, 4.05, 0.26, 0.6, 2.4);
+  rod(2.8, 0.26, 6.0, 0.26, 2.4); curtain(2.82, 0.26, 3.0, 0.26, 0.6, 2.4); curtain(5.8, 0.26, 5.98, 0.26, 0.6, 2.4);
 
   // ---- dining corner by the diagonal window
   { const F = at(1.3, 2.95, 0, N);
@@ -254,10 +254,25 @@ export function buildFurniture(B, M) {
   frameArt(M.art1, 4.3, 9.495, L1 + 1.6, 0.9, 0.6, 0, -1, M.black);
 
   // =========================================================== ATTIC
-  sofa(at(2.22, 2.6, L2, W), M, 2.1, M.fabricBeige, [M.fabricTeal, M.fabricRose]);
-  B.rug(M.rug2, 0.35, 1.75, 1.6, 3.6, L2 + 0.012);
-  { const F = at(1.05, 2.6, L2); F.rbox(M.woodLight, -0.4, 0.4, -0.4, 0.4, 0.22, 0.27, 0.02); for (const [x, y] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) F.cyl(M.woodLight, x, y, 0, 0.22, 0.02, 8); books(F, M, -0.3, 0, 0, 0.27, 0.2, 2); F.collide(-0.4, 0.4, -0.4, 0.4, 0, 0.27); }
+  sofa(at(2.22, 2.25, L2, W), M, 2.1, M.fabricBeige, [M.fabricTeal, M.fabricRose]);
+  B.rug(M.rug2, 0.35, 1.75, 1.25, 3.25, L2 + 0.012);
+  { const F = at(1.05, 2.25, L2); F.rbox(M.woodLight, -0.4, 0.4, -0.4, 0.4, 0.22, 0.27, 0.02); for (const [x, y] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) F.cyl(M.woodLight, x, y, 0, 0.22, 0.02, 8); books(F, M, -0.3, 0, 0, 0.27, 0.2, 2); F.collide(-0.4, 0.4, -0.4, 0.4, 0, 0.27); }
   for (const [x, y, m] of [[0.75, 3.9, M.fabricMustard], [-0.05, 5.6, M.fabricBlue]]) { const F = at(x, y, L2); F.sphere(m, 0, 0, 0.2, 0.38, 1, 1, 0.62); F.sphere(m, 0, 0.12, 0.42, 0.26, 1, 0.8, 0.7); F.collide(-0.3, 0.3, -0.3, 0.3, 0, 0.5); }
+  // ---- closed, unused roof space (north-east): used the way such spaces usually are - storage
+  { const box = (x, y, z, w, d, h, yaw = 0, m = M.cardboard) => { const F = at(x, y, L2 + z, yaw); F.box(m, -w / 2, w / 2, -d / 2, d / 2, 0, h); F.box(M.paintWarm, -w / 2 - 0.002, w / 2 + 0.002, -0.03, 0.03, h - 0.001, h + 0.002); if (z === 0) F.collide(-w / 2, w / 2, -d / 2, d / 2, 0, h); };
+    box(3.25, 1.1, 0, 0.6, 0.45, 0.4, 0.1); box(3.27, 1.12, 0.4, 0.5, 0.4, 0.35, -0.15); box(3.95, 1.05, 0, 0.55, 0.5, 0.45, -0.05); box(4.6, 1.0, 0, 0.45, 0.4, 0.32, 0.2);
+    box(4.62, 1.02, 0.32, 0.4, 0.35, 0.3, -0.1); box(5.25, 1.1, 0, 0.6, 0.5, 0.5, 0.05);
+    // steel shelving on the east gable wall
+    { const F = at(5.93, 2.6, L2, W);
+      for (const x of [-0.75, 0.75]) for (const y of [-0.2, 0.2]) F.box(M.steel, x - 0.015, x + 0.015, y - 0.015, y + 0.015, 0, 1.7);
+      for (const z of [0.15, 0.65, 1.15, 1.65]) F.box(M.steel, -0.77, 0.77, -0.22, 0.22, z, z + 0.025);
+      for (const [x, z, w, h, m] of [[-0.45, 0.175, 0.5, 0.32, M.cardboard], [0.25, 0.175, 0.55, 0.3, M.plasticGrey], [-0.3, 0.675, 0.6, 0.3, M.cardboard], [0.42, 0.675, 0.4, 0.36, M.plasticGreen], [-0.4, 1.175, 0.45, 0.28, M.plasticGrey], [0.2, 1.175, 0.5, 0.25, M.cardboard], [0.0, 1.675, 0.7, 0.22, M.cardboard]]) F.box(m, x - w / 2, x + w / 2, -0.18, 0.18, z, z + h);
+      F.collide(-0.77, 0.77, -0.22, 0.22, 0, 1.9); }
+    // two suitcases, a rolled rug and a folded ladder against the south wall
+    { const F = at(5.3, 4.05, L2, S); F.rbox(M.fabricDark, -0.25, 0.25, -0.12, 0.12, 0.04, 0.72, 0.05); F.rbox(M.fabricTeal, 0.32, 0.72, -0.1, 0.1, 0.04, 0.58, 0.05); F.box(M.steel, -0.08, 0.08, -0.02, 0.02, 0.72, 0.8); F.collide(-0.27, 0.74, -0.14, 0.14, 0, 0.75); }
+    { const g = new THREE.CylinderGeometry(0.11, 0.11, 1.5, 14); g.rotateZ(Math.PI / 2); at(4.1, 4.12, L2).geo(M.rug1, g, 0, 0, 0.11); g.dispose(); }
+    { const F = at(3.35, 4.2, L2, 0); for (const x of [-0.2, 0.2]) F.beam(M.alu, [x, 0.05, 0], [x, -0.1, 1.9], 0.03, 0.05); for (let z = 0.25; z < 1.8; z += 0.28) F.beam(M.alu, [-0.2, 0.05 - z * 0.079, z], [0.2, 0.05 - z * 0.079, z], 0.03, 0.02); }
+  }
   // low storage under the north slope, day-bed under the south slope
   B.box(1.95, 2.65, 0.3, 0.72, L2, L2 + 0.42, M.woodLight); B.box(1.5, 1.9, 0.75, 1.1, L2, L2 + 0.42, M.white);
   { const F = at(0.8, 7.2, L2, N); F.box(M.woodLight, -1.0, 1.0, -0.42, 0.42, 0, 0.22); F.rbox(M.fabricWhite, -0.98, 0.98, -0.4, 0.4, 0.22, 0.38, 0.05); F.rbox(M.fabricRose, -0.95, -0.5, -0.3, 0.3, 0.36, 0.48, 0.05); F.rbox(M.fabricGreen, 0.1, 0.95, -0.38, 0.38, 0.37, 0.42, 0.03); }

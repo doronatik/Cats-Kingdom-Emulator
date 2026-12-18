@@ -2,12 +2,74 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
+import { P } from './geo.js';
+
+function rngOf(x, y, z) {
+  let s = (Math.imul((x * 1000) | 0, 73856093) ^ Math.imul((y * 1000) | 0, 19349663) ^ Math.imul((z * 1000) | 0, 83492791)) >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// A clump of leaves: many small alpha-tested cards scattered through an ellipsoid (plan coords, z up).
+// The shading normals radiate from `shade` so the whole crown lights like one soft volume.
+export function foliage(B, mat, c, rad, o = {}) {
+  const r = rngOf(c[0], c[1], c[2]);
+  const rm = Math.max(rad[0], rad[1], rad[2]);
+  const size = o.size || Math.max(0.05, Math.min(1.15, rm * 0.8));
+  const n = o.n || Math.round(Math.max(10, Math.min(60, (o.dense || 1) * 15 * (rm / size) * (rm / size) * 0.9)));
+  const shade = o.shade || [c[0], c[1], c[2] - rad[2] * 0.4];
+  const sc = P(shade[0], shade[1], shade[2]);
+  const pos = [], nor = [], uv = [];
+  const u = new THREE.Vector3(), v = new THREE.Vector3(), q = new THREE.Vector3(), d = new THREE.Vector3(), t = new THREE.Vector3();
+  const UVS = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  for (let i = 0; i < n; i++) {
+    // direction on the ellipsoid (a bit fewer cards underneath), most cards near the surface
+    let dz = r() * 2 - 1; if (dz < -0.45) dz = r() * 2 - 1;
+    const a = r() * Math.PI * 2, rr = Math.sqrt(Math.max(0, 1 - dz * dz));
+    d.set(Math.cos(a) * rr, Math.sin(a) * rr, dz);
+    const f = i < n * 0.25 ? 0.25 + r() * 0.35 : 0.62 + r() * 0.4;
+    const p = P(c[0] + d.x * rad[0] * f, c[1] + d.y * rad[1] * f, c[2] + d.z * rad[2] * f);
+    // card plane: roughly facing outwards, tilted at random
+    q.set(d.x + (r() - 0.5) * 1.5, d.z + (r() - 0.5) * 1.5 + 0.25, d.y + (r() - 0.5) * 1.5).normalize();
+    t.set(r() - 0.5, r() - 0.5, r() - 0.5);
+    u.crossVectors(q, t).normalize(); v.crossVectors(q, u);
+    const h = size * 0.5 * (0.75 + r() * 0.5);
+    const cs = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([su, sv]) => new THREE.Vector3(p.x + (u.x * su + v.x * sv) * h, p.y + (u.y * su + v.y * sv) * h, p.z + (u.z * su + v.z * sv) * h));
+    const ns = cs.map((k) => { const m = k.clone().sub(sc).normalize(); m.y += 0.45; return m.normalize(); });
+    // both windings, same normals: lit like a volume from either side
+    for (const tri of [[0, 1, 2], [0, 2, 3], [2, 1, 0], [3, 2, 0]]) for (const k of tri) {
+      pos.push(cs[k].x, cs[k].y, cs[k].z); nor.push(ns[k].x, ns[k].y, ns[k].z); uv.push(UVS[k][0], UVS[k][1]);
+    }
+  }
+  B.raw(mat, pos, nor, uv);
+}
+
 // Local frame: build an object in its own coordinates (x right, y "depth", z up), place with yaw.
 export function frame(B, ox, oy, oz = 0, yaw = 0) {
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const tp = (x, y) => [ox + x * c - y * s, oy + x * s + y * c];
   const F = {
-    tp,
+    tp, B, oz,
+    // tapered limb between two local points [x, y, z]
+    limb(mat, a, b, ra, rb, seg = 7) {
+      const [ax, ay] = tp(a[0], a[1]), [bx, by] = tp(b[0], b[1]);
+      const A = P(ax, ay, oz + a[2]), Bp = P(bx, by, oz + b[2]);
+      const len = A.distanceTo(Bp);
+      const g = new THREE.CylinderGeometry(rb, ra, len, seg, 1);
+      const m = new THREE.Matrix4().compose(A.clone().add(Bp).multiplyScalar(0.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), Bp.clone().sub(A).normalize()), new THREE.Vector3(1, 1, 1));
+      B.mesh(mat, g, m, false);
+      g.dispose();
+    },
+    // leaves in an ellipsoid around a local point
+    leaves(mat, x, y, z, rx, ry, rz, o) {
+      const [cx, cy] = tp(x, y);
+      const sh = o && o.shade ? [...tp(o.shade[0], o.shade[1]), oz + o.shade[2]] : undefined;
+      foliage(B, mat, [cx, cy, oz + z], [rx, ry, rz], { ...o, shade: sh });
+    },
     box(mat, x0, x1, y0, y1, z0, z1) {
       const [cx, cy] = tp((x0 + x1) / 2, (y0 + y1) / 2);
       B.obox(cx, cy, Math.abs(x1 - x0), Math.abs(y1 - y0), oz + z0, oz + z1, yaw, mat);
@@ -30,6 +92,7 @@ export function frame(B, ox, oy, oz = 0, yaw = 0) {
       g.dispose();
     },
     blob(mat, x, y, z, r, sx = 1, sy = 1, sz = 1) {
+      if (mat.userData.foliage) { F.leaves(mat.userData.small || mat, x, y, z, r * sx * 1.1, r * sy * 1.1, r * sz * 1.1); return; }
       const g = new THREE.IcosahedronGeometry(r, 1);
       const [cx, cy] = tp(x, y);
       B.put(mat, g, cx, cy, oz + z, yaw + x * 3.1 + z, sx, sz, sy, true);
@@ -221,7 +284,7 @@ export function plant(F, M, h = 1.2, kind = 'bush', pot = M.terracotta) {
       const a = i * 2.4, rr = pr * 0.55 * ((i % 3) / 2.5 + 0.2);
       const hh = h * (0.6 + ((i * 7) % 5) * 0.09);
       const g = new THREE.ConeGeometry(0.035, hh - ph, 4);
-      F.geo(i % 2 ? M.leafDark : M.leaf, g, Math.cos(a) * rr, Math.sin(a) * rr, ph + (hh - ph) / 2, a, 1, 1, 0.35);
+      F.geo(M.leafSolid, g, Math.cos(a) * rr, Math.sin(a) * rr, ph + (hh - ph) / 2, a, 1, 1, 0.35);
       g.dispose();
     }
   } else {
@@ -235,19 +298,71 @@ export function plant(F, M, h = 1.2, kind = 'bush', pot = M.terracotta) {
 }
 
 export function tree(F, M, h, r, leafA = M.leaf, leafB = M.leafDark, trunkR = 0.11, collide = true) {
-  const th = h - r * 1.25;
-  F.cyl(M.bark, 0, 0, -0.2, th + r * 0.4, trunkR * 0.7, 8, trunkR);
-  const pts = [[0, 0, 0, 1], [0.55, 0.2, -0.15, 0.72], [-0.5, 0.3, -0.1, 0.75], [0.15, -0.55, -0.2, 0.7], [-0.2, 0.5, 0.35, 0.62], [0.3, 0.1, 0.5, 0.6], [-0.35, -0.3, 0.4, 0.58]];
-  pts.forEach(([x, y, z, s], i) => F.blob(i % 2 ? leafB : leafA, x * r, y * r, th + r * 0.75 + z * r, r * s * 0.82, 1, 1, 0.9));
-  if (collide) F.collide(-trunkR, trunkR, -trunkR, trunkR, -0.5, th);
+  const R = rngOf(F.tp(0, 0)[0], F.tp(0, 0)[1], h);
+  const th = h - r * 1.25;              // clear trunk
+  const cz = th + r * 0.8;              // crown centre
+  const far = !collide && r > 3;        // horizon trees: fewer, bigger cards
+  // trunk: three slightly wandering segments with a flared foot
+  const k = trunkR * (1 + r * 0.12);
+  const j1 = [(R() - 0.5) * 0.12 * h * 0.3, (R() - 0.5) * 0.12 * h * 0.3, th * 0.45];
+  const j2 = [j1[0] + (R() - 0.5) * 0.1 * h * 0.3, j1[1] + (R() - 0.5) * 0.1 * h * 0.3, th * 0.95];
+  F.limb(M.bark, [0, 0, -0.25], [0, 0, 0.18], k * 1.7, k * 1.15, 9);
+  F.limb(M.bark, [0, 0, 0.15], j1, k * 1.15, k * 0.9, 9);
+  F.limb(M.bark, j1, j2, k * 0.9, k * 0.72, 8);
+  // crown lobes, each fed by a branch
+  const lobes = [[0, 0, 0.1, 1], [0.6, 0.2, -0.15, 0.74], [-0.55, 0.3, -0.1, 0.76], [0.15, -0.6, -0.2, 0.72], [-0.2, 0.55, 0.3, 0.64], [0.35, 0.1, 0.5, 0.62], [-0.38, -0.32, 0.4, 0.6], [0.5, -0.38, 0.2, 0.56], [-0.62, -0.1, -0.32, 0.55]];
+  const rot = R() * Math.PI * 2, cr = Math.cos(rot), sr = Math.sin(rot);
+  lobes.forEach(([lx, ly, lz, s], i) => {
+    const x = (lx * cr - ly * sr) * r * (0.9 + R() * 0.25) + j2[0], y = (lx * sr + ly * cr) * r * (0.9 + R() * 0.25) + j2[1];
+    const z = cz + lz * r, lr = r * s * 0.8 * (0.9 + R() * 0.2);
+    if (!far && i) F.limb(M.bark, j2, [x * 0.85, y * 0.85, z - lr * 0.35], k * 0.42, k * 0.12, 5);
+    else if (!far) F.limb(M.bark, j2, [j2[0], j2[1], z], k * 0.7, k * 0.2, 6);
+    const o = { shade: [j2[0], j2[1], cz - r * 0.5], dense: 2.2 };
+    if (far) { o.n = 16; o.size = Math.min(3.0, lr * 1.35); }
+    F.leaves(i % 2 ? leafB : leafA, x, y, z, lr, lr, lr * 0.82, o);
+  });
+  if (collide) F.collide(-k, k, -k, k, -0.5, th);
+}
+
+// A big old olive: short, very thick, gnarled trunk that splits low into heavy boughs; wide silvery crown.
+// The crown is kept to the north of local y = +1.6 so it does not grow into a wall on that side.
+export function oliveTree(F, M) {
+  const R = rngOf(F.tp(0, 0)[0], F.tp(0, 0)[1], 7);
+  const knot = (x, y, z, r, sz = 1) => { const g = new THREE.SphereGeometry(r, 9, 7); F.geo(M.bark, g, x, y, z, R() * 3, 1, sz, 1, false); g.dispose(); };
+  // flared, lumpy foot and a twisting trunk
+  F.limb(M.bark, [0, 0, -0.3], [0.03, 0.02, 0.22], 0.52, 0.4, 11);
+  F.limb(M.bark, [0.03, 0.02, 0.2], [-0.05, 0.06, 0.62], 0.4, 0.36, 11);
+  F.limb(M.bark, [-0.05, 0.06, 0.6], [0.04, -0.03, 1.0], 0.36, 0.33, 10);
+  F.limb(M.bark, [0.04, -0.03, 0.98], [0.0, 0.0, 1.32], 0.33, 0.3, 10);
+  for (const [x, y, z, r, sz] of [[0.34, 0.1, 0.1, 0.24, 0.9], [-0.3, 0.2, 0.08, 0.22, 0.8], [-0.08, -0.36, 0.12, 0.23, 0.85], [0.27, -0.17, 0.5, 0.17, 1.5], [-0.3, -0.05, 0.75, 0.15, 1.6], [0.1, 0.31, 0.9, 0.14, 1.4], [0.02, 0, 1.36, 0.32, 0.75]]) knot(x, y, z, r, sz);
+  // heavy boughs -> branches -> leaf clumps
+  const boughs = [[-1.25, -0.5, 2.5], [1.2, -0.75, 2.7], [0.2, 0.75, 2.75], [-0.5, -1.35, 2.9], [1.3, 0.55, 2.45], [-1.2, 0.7, 2.6]];
+  const shade = [0, -0.2, 2.2];
+  boughs.forEach(([bx, by, bz], i) => {
+    const mid = [bx * 0.45 + (R() - 0.5) * 0.25, by * 0.45 + (R() - 0.5) * 0.25, 1.3 + (bz - 1.3) * 0.6];
+    F.limb(M.bark, [0, 0, 1.3], mid, 0.19, 0.13, 8);
+    F.limb(M.bark, mid, [bx, by, bz], 0.13, 0.07, 7);
+    knot(mid[0], mid[1], mid[2], 0.14);
+    for (let k = 0; k < 3; k++) {
+      const a = R() * Math.PI * 2, d = 0.55 + R() * 0.5;
+      let x = bx + Math.cos(a) * d, y = by + Math.sin(a) * d; const z = bz + 0.35 + R() * 0.95, lr = 0.72 + R() * 0.3;
+      y = Math.min(y, 1.4 - lr);
+      F.limb(M.bark, [bx, by, bz], [x, y, z - lr * 0.3], 0.065, 0.02, 5);
+      F.leaves(k === 1 ? M.leaf : M.leafOlive, x, y, z, lr * 1.15, lr * 1.15, lr * 0.8, { shade, dense: 2.4, size: 0.62 });
+    }
+    F.leaves(M.leafOlive, bx * 0.8, Math.min(by * 0.8, 0.55), bz + 0.75, 0.85, 0.85, 0.6, { shade, dense: 2.2, size: 0.62 });
+  });
+  F.leaves(M.leafOlive, 0, -0.1, 4.05, 1.25, 1.2, 0.75, { shade, dense: 2.4, size: 0.62 });
+  F.collide(-0.36, 0.36, -0.36, 0.36, -0.5, 1.5);
 }
 
 export function cypress(F, M, h, r = 0.45) {
-  F.cyl(M.bark, 0, 0, -0.2, 0.5, 0.07, 6);
-  const g = new THREE.ConeGeometry(r, h - 0.3, 9, 3);
-  F.geo(M.leafDark, g, 0, 0, 0.3 + (h - 0.3) / 2);
-  g.dispose();
-  F.blob(M.leafDark, 0, 0, 0.75, r * 0.95, 1, 1, 1.5);
+  F.limb(M.bark, [0, 0, -0.2], [0, 0, h * 0.5], 0.09, 0.05, 7);
+  const n = Math.max(5, Math.round(h / (r * 1.5)));
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), z = 0.45 + t * (h - 0.75), rr = r * (1 - Math.pow(t, 1.7) * 0.82) * (i ? 1 : 0.8);
+    F.leaves(i % 3 === 1 ? M.leaf : M.leafDark, 0, 0, z, rr, rr, Math.max(rr, (h / n) * 0.75), { shade: [0, 0, z - 0.3], size: Math.max(0.3, rr * 0.9), n: 20 });
+  }
   F.collide(-r * 0.6, r * 0.6, -r * 0.6, r * 0.6, -0.5, h);
 }
 
@@ -261,51 +376,168 @@ export function shrub(F, M, r = 0.4, a = M.leaf, b = M.leafDark, flower) {
   }
 }
 
-// simple, clean car. Front faces local +x. Origin at ground centre.
-export function car(F, M, paint = M.carPaint, len = 4.3) {
-  const w = 1.78, hw = w / 2, hl = len / 2;
-  // body side profile, extruded across the width
-  const prof = [[-hl, 0.32], [-hl + 0.05, 0.72], [-hl + 0.35, 0.86], [-hl + 0.75, 0.92], [-hl + 1.25, 1.42], [hl - 1.75, 1.46], [hl - 1.0, 0.98], [hl - 0.2, 0.84], [hl, 0.62], [hl, 0.3], [hl - 0.3, 0.2], [-hl + 0.3, 0.2]];
-  const shape = new THREE.Shape(prof.map((p) => new THREE.Vector2(p[0], p[1])));
-  const g = new THREE.ExtrudeGeometry(shape, { depth: w - 0.12, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 3, curveSegments: 4 });
-  g.translate(0, 0, -(w - 0.12) / 2);
-  F.geo(paint, g, 0, 0, 0, 0, 1, 1, 1, true);
-  g.dispose();
-  // glass house
-  const gp = [[-hl + 0.86, 0.95], [-hl + 1.3, 1.385], [hl - 1.8, 1.42], [hl - 1.12, 0.99]];
-  const gs = new THREE.Shape(gp.map((p) => new THREE.Vector2(p[0], p[1])));
-  const gg = new THREE.ExtrudeGeometry(gs, { depth: w + 0.012, bevelEnabled: false });
-  gg.translate(0, 0, -(w + 0.012) / 2);
-  F.geo(M.carGlass, gg, 0, 0, 0, 0, 1, 1, 1, true);
-  gg.dispose();
-  // windscreens
-  F.beam(M.carGlass, [hl - 1.73, 0, 1.44], [hl - 1.04, 0, 1.0], w - 0.2, 0.03);
-  F.beam(M.carGlass, [-hl + 1.23, 0, 1.4], [-hl + 0.78, 0, 0.95], w - 0.2, 0.03);
-  // wheels
-  const wheel = new THREE.CylinderGeometry(0.32, 0.32, 0.22, 20);
-  const hub = new THREE.CylinderGeometry(0.19, 0.19, 0.225, 14);
-  wheel.rotateX(Math.PI / 2); hub.rotateX(Math.PI / 2);
-  for (const x of [hl - 0.85, -hl + 0.8]) for (const y of [-hw + 0.08, hw - 0.08]) {
-    const s = F.sub(x, y, 0.32);
-    s.geo(M.rubber, wheel, 0, 0, 0, 0, 1, 1, 1, true);
-    s.geo(M.steel, hub, 0, 0, 0, 0, 1, 1, 1, true);
+// ---------------------------------------------------------------- car
+// smooth curve through sorted [x, v] keys (Catmull-Rom / Hermite)
+function curve(keys) {
+  return (x) => {
+    const n = keys.length;
+    if (x <= keys[0][0]) return keys[0][1];
+    if (x >= keys[n - 1][0]) return keys[n - 1][1];
+    let i = 1; while (keys[i][0] < x) i++;
+    const p0 = keys[i - 1], p1 = keys[i], pm = keys[Math.max(0, i - 2)], pn = keys[Math.min(n - 1, i + 1)];
+    const h = p1[0] - p0[0], t = (x - p0[0]) / h;
+    const m0 = ((p1[1] - pm[1]) / (p1[0] - pm[0])) * h, m1 = ((pn[1] - p0[1]) / (pn[0] - p0[0])) * h;
+    const t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * p0[1] + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * p1[1] + (t3 - t2) * m1;
+  };
+}
+// polyline of control points -> k points per segment, then a little smoothing
+function ringOf(ctrl, k, closed, passes) {
+  let pts = [];
+  for (let i = 0; i < ctrl.length - 1; i++) for (let a = 0; a < k; a++) pts.push([ctrl[i][0] + ((ctrl[i + 1][0] - ctrl[i][0]) * a) / k, ctrl[i][1] + ((ctrl[i + 1][1] - ctrl[i][1]) * a) / k]);
+  pts.push(ctrl[ctrl.length - 1].slice());
+  // mirror to the other side
+  const full = pts.concat(pts.slice(closed ? 1 : 0, -1).reverse().map((p) => [-p[0], p[1]]));
+  let r = full;
+  for (let it = 0; it < passes; it++) {
+    const n = r.length;
+    r = r.map((p, i) => {
+      if (!closed && (i === 0 || i === n - 1)) return p;
+      const a = r[(i + n - 1) % n], b = r[(i + 1) % n];
+      return [p[0] * 0.5 + (a[0] + b[0]) * 0.25, p[1] * 0.5 + (a[1] + b[1]) * 0.25];
+    });
   }
-  wheel.dispose(); hub.dispose();
-  // lights + plates
-  F.box(M.headLight, hl - 0.02, hl + 0.05, -hw + 0.15, -hw + 0.55, 0.62, 0.76);
-  F.box(M.headLight, hl - 0.02, hl + 0.05, hw - 0.55, hw - 0.15, 0.62, 0.76);
-  F.box(M.black, hl + 0.03, hl + 0.06, -0.5, 0.5, 0.34, 0.56);
-  F.box(M.tailLight, -hl - 0.03, -hl + 0.04, -hw + 0.12, -hw + 0.5, 0.7, 0.84);
-  F.box(M.tailLight, -hl - 0.03, -hl + 0.04, hw - 0.5, hw - 0.12, 0.7, 0.84);
-  F.box(M.flowerYellow, -hl - 0.065, -hl - 0.05, -0.26, 0.26, 0.42, 0.54);
-  F.box(M.flowerYellow, hl + 0.06, hl + 0.075, -0.26, 0.26, 0.4, 0.52);
-  // mirrors
-  F.rbox(paint, hl - 1.45, hl - 1.3, -hw - 0.2, -hw - 0.03, 0.98, 1.08, 0.03);
-  F.rbox(paint, hl - 1.45, hl - 1.3, hw + 0.03, hw + 0.2, 0.98, 1.08, 0.03);
+  return r; // [[side, up], ...]
+}
+// skin a stack of rings; rows[i] = { x, ring }, matOf(i, q) picks the material of each quad
+function skin(F, rows, closed, matOf, caps) {
+  const R = rows[0].ring.length, pos = [];
+  for (const row of rows) for (const p of row.ring) pos.push(row.x, p[1], p[0]);
+  const byMat = new Map();
+  const add = (m, ...ix) => { if (!byMat.has(m)) byMat.set(m, []); byMat.get(m).push(...ix); };
+  const qn = closed ? R : R - 1;
+  for (let i = 0; i < rows.length - 1; i++) for (let q = 0; q < qn; q++) {
+    const a = i * R + q, b = i * R + ((q + 1) % R), c = (i + 1) * R + ((q + 1) % R), d = (i + 1) * R + q;
+    add(matOf(i, q), a, b, c, a, c, d);
+  }
+  if (caps) for (const [i, m, dir] of [[0, caps[0], -1], [rows.length - 1, caps[1], 1]]) {
+    let cy = 0; for (const p of rows[i].ring) cy += p[1] / R;
+    const ci = pos.length / 3; pos.push(rows[i].x + dir * 0.012, cy, 0);
+    for (let q = 0; q < R; q++) { const a = i * R + q, b = i * R + ((q + 1) % R); if (dir > 0) add(m, a, b, ci); else add(m, b, a, ci); }
+  }
+  const all = new THREE.BufferGeometry();
+  all.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const idx = []; for (const v of byMat.values()) idx.push(...v);
+  all.setIndex(idx); all.computeVertexNormals();
+  // make sure the surface faces outwards (check a vertex on top of the middle ring)
+  const mid = Math.floor(rows.length / 2) * R + Math.floor(R / 4) + (closed ? Math.floor(R / 4) : 0);
+  const flip = all.attributes.normal.getY(mid) < 0;
+  if (flip) { const nr = all.attributes.normal; for (let k = 0; k < nr.count; k++) nr.setXYZ(k, -nr.getX(k), -nr.getY(k), -nr.getZ(k)); }
+  for (const [m, ix] of byMat) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', all.attributes.position); g.setAttribute('normal', all.attributes.normal);
+    if (flip) for (let k = 0; k < ix.length; k += 3) { const t = ix[k]; ix[k] = ix[k + 1]; ix[k + 1] = t; }
+    g.setIndex(ix);
+    F.geo(m, g, 0, 0, 0, 0, 1, 1, 1, true);
+  }
+  all.dispose();
+}
+
+// A compact hatchback built from lofted sections. Front faces local +x. Origin at ground centre.
+export function car(F, M, paint = M.carPaint, len = 4.3) {
+  const W = 1.8, hw = W / 2, hl = len / 2, RW = 0.33, RA = 0.385;
+  const xf = hl - 0.88, xr = -hl + 0.85;
+  const clamp = (v) => Math.max(0, Math.min(1, v));
+  const wOf = (x) => hw * (1 - 0.17 * Math.pow(clamp((Math.abs(x) - (hl - 0.8)) / 0.8), 2.4));
+  const zbOf = (x) => 0.19 + 0.1 * Math.pow(clamp((Math.abs(x) - (hl - 0.45)) / 0.45), 2);
+  const top = curve([[-hl, 0.86], [-hl + 0.12, 1.0], [-hl + 0.45, 1.04], [-0.3, 1.02], [hl - 1.2, 1.0], [hl - 0.7, 0.93], [hl - 0.2, 0.8], [hl, 0.7]]);
+  const cabH = curve([[-hl + 0.1, 0], [-hl + 0.42, 0.3], [-hl + 0.85, 0.43], [-0.25, 0.485], [hl - 2.0, 0.47], [hl - 1.62, 0.33], [hl - 1.18, 0]]);
+  const arch = (x) => { let z = 0; for (const xw of [xf, xr]) { const d = Math.abs(x - xw); if (d < RA) z = Math.max(z, RW + Math.sqrt(RA * RA - d * d)); } return z; };
+
+  // ---- body
+  const xs = new Set();
+  for (let x = -hl; x <= hl + 1e-6; x += 0.045) xs.add(+x.toFixed(4));
+  for (const xw of [xf, xr]) for (const e of [-RA - 0.004, -RA + 0.004, RA - 0.004, RA + 0.004]) xs.add(+(xw + e).toFixed(4));
+  xs.add(hl); xs.add(-hl + 0.03); xs.add(hl - 0.03);
+  const X = [...xs].sort((a, b) => a - b);
+  const rows = X.map((x) => {
+    const w = wOf(x), zt = top(x), zs = zt - 0.045;
+    const zb = Math.max(zbOf(x), arch(x));
+    const zm = Math.max(0.52, zb + 0.1), zu = Math.max(zs - 0.12, zm + 0.04);
+    const ctrl = [[0, zb], [0.72 * w, zb], [w - 0.02, zb + 0.05], [w, zm], [w - 0.015, zu], [w - 0.05, Math.max(zs, zu + 0.03)], [0.7 * w, zt - 0.012], [0, zt]];
+    let ring = ringOf(ctrl, 3, true, 2);
+    // round the nose and the tail a little
+    const e = clamp((Math.abs(x) - (hl - 0.06)) / 0.06);
+    if (e > 0) { const k = 1 - 0.12 * e * e; const cz = (zb + zt) / 2; ring = ring.map((p) => [p[0] * k, cz + (p[1] - cz) * k]); }
+    return { x, ring };
+  });
+  const NR = rows[0].ring.length, H = (NR + 2) / 2 - 1; // H = index of the top-centre point
+  const jOf = (q) => { const a = q <= H ? q : NR - q, b = (q + 1) % NR <= H ? (q + 1) % NR : NR - ((q + 1) % NR); return Math.min(a, b); };
+  skin(F, rows, true, (i, q) => {
+    const j = jOf(q), x = (X[i] + X[i + 1]) / 2;
+    if (j < 3) return M.black;
+    if (j < 7) return M.rubber;                                    // lower cladding, follows the wheel arches
+    if (x > hl - 0.36 && x < hl - 0.03 && j >= 11 && j < 15) return M.headLight;
+    if (x < -hl + 0.2 && x > -hl + 0.02 && j >= 10 && j < 15) return M.tailLight;
+    return paint;
+  }, [paint, paint]);
+  const sideAt = (x) => { let best = rows[0]; for (const r of rows) if (Math.abs(r.x - x) < Math.abs(best.x - x)) best = r; return best.ring[9][0]; };
+
+  // ---- cabin (glass house)
+  const CX = [];
+  for (let x = -hl + 0.1; x <= hl - 1.18 + 1e-6; x += 0.05) CX.push(+x.toFixed(4));
+  const crow = CX.map((x) => {
+    const zs = top(x) - 0.045, Hh = Math.max(0, cabH(x)), wb = wOf(x) - 0.06, wr = wb - 0.15 * Math.min(1, Hh / 0.45);
+    const ctrl = [[wb, zs - 0.03], [wb - 0.012, zs + 0.12 * Hh], [wr + 0.035, zs + 0.8 * Hh], [wr, zs + 0.93 * Hh], [wr - 0.09, zs + 0.985 * Hh], [0.5 * wr, zs + 0.998 * Hh], [0, zs + Hh]];
+    return { x, ring: ringOf(ctrl, 2, false, 1) };
+  });
+  const CR = crow[0].ring.length, CH = (CR - 1) / 2;
+  skin(F, crow, false, (i, q) => {
+    const j = Math.min(q <= CH ? q : CR - 1 - q, q + 1 <= CH ? q + 1 : CR - 2 - q), x = (CX[i] + CX[i + 1]) / 2;
+    const pillar = Math.abs(x + 0.29) < 0.045 || Math.abs(x - (-hl + 1.02)) < 0.05;
+    if ((j === 2 || j === 3) && x > -hl + 0.5 && x < hl - 1.38 && !pillar) return M.carGlass;      // side windows
+    if (j >= 7 && x > hl - 1.98 && x < hl - 1.22) return M.carGlass;                               // windscreen
+    if (j >= 7 && x < -hl + 0.8 && x > -hl + 0.16) return M.carGlass;                              // rear window
+    return paint;
+  });
+
+  // ---- wheels
+  const tread = new THREE.CylinderGeometry(RW - 0.008, RW - 0.008, 0.2, 28); tread.rotateX(Math.PI / 2);
+  const shoulder = new THREE.TorusGeometry(RW - 0.026, 0.026, 8, 28);
+  const disc = new THREE.CylinderGeometry(0.218, 0.218, 0.03, 28); disc.rotateX(Math.PI / 2);
+  const hub = new THREE.CylinderGeometry(0.04, 0.055, 0.03, 14); hub.rotateX(Math.PI / 2);
+  const gap = new THREE.CylinderGeometry(0.047, 0.047, 0.006, 12); gap.rotateX(Math.PI / 2);
+  const well = new THREE.CylinderGeometry(RA - 0.03, RA - 0.03, W - 0.5, 20); well.rotateX(Math.PI / 2);
+  for (const x of [xf, xr]) {
+    F.geo(M.black, well, x, 0, RW);
+    for (const side of [1, -1]) {
+      const s = F.sub(x, side * (hw - 0.112), RW, side > 0 ? 0 : Math.PI);
+      s.geo(M.rubber, tread, 0, 0, 0);
+      s.geo(M.rubber, shoulder, 0, 0.078, 0); s.geo(M.rubber, shoulder, 0, -0.078, 0);
+      s.geo(M.chrome, disc, 0, 0.088, 0);
+      s.geo(M.steel, hub, 0, 0.108, 0);
+      for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2 + 0.3; s.geo(M.black, gap, Math.cos(a) * 0.128, 0.102, Math.sin(a) * 0.128, 0, 1.0, 1.25, 1); }
+    }
+  }
+  for (const g of [tread, shoulder, disc, hub, gap, well]) g.dispose();
+
+  // ---- details: grille, plates, door seams, handles, mirrors
+  F.rbox(M.black, hl - 0.03, hl + 0.016, -0.46, 0.46, 0.43, 0.6, 0.02);
+  F.rbox(M.black, hl - 0.03, hl + 0.012, -0.56, 0.56, 0.3, 0.38, 0.015);
+  F.box(M.flowerYellow, hl + 0.016, hl + 0.022, -0.26, 0.26, 0.455, 0.565);
+  F.box(M.steel, hl + 0.016, hl + 0.021, -0.05, 0.05, 0.63, 0.67);
+  F.box(M.flowerYellow, -hl - 0.02, -hl - 0.012, -0.26, 0.26, 0.6, 0.71);
+  F.rbox(M.black, -hl - 0.014, -hl + 0.03, -0.5, 0.5, 0.3, 0.42, 0.015);
+  for (const side of [1, -1]) {
+    for (const x of [hl - 1.3, -0.29, -hl + 1.22]) { const y = sideAt(x); F.box(M.black, x - 0.004, x + 0.004, side * (y - 0.03), side * (y + 0.0015), 0.37, 0.93); }
+    for (const x of [-0.12, -hl + 1.4]) { const y = sideAt(x); F.rbox(M.steel, x - 0.07, x + 0.07, side * (y - 0.02), side * (y + 0.012), 0.845, 0.875, 0.01); }
+    const ym = wOf(hl - 1.36);
+    F.rbox(paint, hl - 1.46, hl - 1.3, side * (ym - 0.02), side * (ym + 0.17), 0.97, 1.07, 0.035);
+    F.box(M.carGlass, hl - 1.463, hl - 1.458, side * (ym + 0.03), side * (ym + 0.16), 0.985, 1.055);
+  }
   F.collide(-hl, hl, -hw, hw, 0, 1.45);
 }
 
-// a sleeping / sitting cat
 export function cat(F, M, fur = M.catOrange, pose = 'sleep') {
   if (pose === 'sleep') {
     F.sphere(fur, 0, 0, 0.07, 0.13, 1.25, 0.95, 0.55);

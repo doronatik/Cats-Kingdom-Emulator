@@ -223,6 +223,15 @@ export class Builder {
     if (g !== geometry) g.dispose();
   }
 
+  // Raw triangles (three.js coordinates) with explicit normals and uvs.
+  raw(mat, pos, nor, uv) {
+    const bk = this.bucket(mat);
+    const base = bk.pos.length / 3;
+    for (let i = 0; i < pos.length; i++) { bk.pos.push(pos[i]); bk.nor.push(nor[i]); }
+    for (let i = 0; i < uv.length; i++) bk.uv.push(uv[i]);
+    for (let i = 0; i < pos.length / 3; i++) bk.idx.push(base + i);
+  }
+
   // Convenience: place a geometry at plan position with yaw (plan angle) and scale.
   put(mat, geometry, x, y, z, yaw = 0, sx = 1, sy = 1, sz = 1, worldUV = false) {
     const m = new THREE.Matrix4().compose(

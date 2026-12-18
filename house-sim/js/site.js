@@ -1,7 +1,7 @@
 // The plot (north half of the lot), its boundary fence, pergolas, parking, garden and surroundings.
 import * as THREE from 'three';
 import { P } from './geo.js';
-import { frame, table, chair, plant, tree, cypress, shrub, car, cat, sofa } from './kit.js';
+import { frame, table, chair, plant, tree, oliveTree, cypress, shrub, car, cat, sofa } from './kit.js';
 
 export const ZA = -0.10; // garden level  (45.10 - 45.20)
 export const ZB = -0.65; // street / parking / entry path level (44.55)
@@ -14,15 +14,25 @@ export function buildSite(B, M) {
   // ------------------------------------------------------------ ground
   B.box(-220, 220, -220, 220, -1.2, -0.78, M.grassFar, { bottom: false, px: false, nx: false, plus: false, minus: false });
   B.floor(-220, 220, -220, 220, ZB);
-  // street on the west (12 m asphalt) + pavements, road to the north behind the public green
-  B.box(-18.8, -6.8, -30, 120, -1.0, -0.76, M.asphalt, { bottom: false });
-  B.box(-120, 120, -30, -18, -1.0, -0.76, M.asphalt, { bottom: false });
-  B.box(-6.8, -1.2, -18, 120, -1.0, -0.68, M.sidewalk, { bottom: false });
-  B.box(-20.6, -18.8, -18, 120, -1.0, -0.68, M.sidewalk, { bottom: false });
-  B.box(-6.8, 120, -18, -16.4, -1.0, -0.68, M.sidewalk, { bottom: false });
-  for (let y = -12; y < 110; y += 6) B.box(-12.9, -12.75, y, y + 3, -0.762, -0.755, M.white, { bottom: false });
-  // public green north of the plot, neighbours east and south
-  B.box(-1.2, 120, -16.4, -3.0, -1.0, -0.2, M.grass, { bottom: false });
+  // The plot sits on a street corner: the street on the west and a two-lane road right along the north side.
+  const RN0 = -12.4, RN1 = -5.2;     // north road, kerb to kerb (7.2 m)
+  B.box(-18.8, -6.8, RN0, 120, -1.0, -0.76, M.asphalt, { bottom: false });
+  B.box(-6.8, 140, RN0, RN1, -1.0, -0.76, M.asphalt, { bottom: false });
+  B.box(-6.8, -1.2, RN1, 120, -1.0, -0.68, M.sidewalk, { bottom: false });
+  B.box(-1.2, 140, RN1, -3.0, -1.0, -0.68, M.sidewalk, { bottom: false });
+  B.box(-18.8, 140, RN0 - 2.0, RN0, -1.0, -0.68, M.sidewalk, { bottom: false });
+  for (const [x0, x1, y0, y1] of [[-6.95, -6.8, RN1, 120], [-6.8, 140, RN1 - 0.15, RN1], [-18.8, 140, RN0, RN0 + 0.15]]) B.box(x0, x1, y0, y1, -1.0, -0.66, M.coping, { bottom: false });
+  // lane markings: dashed centre lines, solid edge lines, a stop line where the street meets the road
+  for (let y = 0; y < 110; y += 6) B.box(-12.9, -12.75, y, y + 3, -0.762, -0.754, M.white, { bottom: false });
+  for (let x = -4; x < 132; x += 6) B.box(x, x + 3, (RN0 + RN1) / 2 - 0.075, (RN0 + RN1) / 2 + 0.075, -0.762, -0.754, M.white, { bottom: false });
+  B.box(-6.6, 140, RN1 - 0.42, RN1 - 0.3, -0.762, -0.754, M.white, { bottom: false });
+  B.box(-6.6, 140, RN0 + 0.3, RN0 + 0.42, -0.762, -0.754, M.white, { bottom: false });
+  B.box(-12.6, -7.1, RN1 + 0.5, RN1 + 0.8, -0.762, -0.754, M.white, { bottom: false });
+  // west of the street there is no building at all: an open green field
+  B.box(-230, -18.8, -230, 230, -1.0, -0.74, M.field, { bottom: false, px: false, nx: false, plus: false, minus: false });
+  B.box(-19.0, -18.8, RN0 - 2.0, 120, -1.0, -0.66, M.coping, { bottom: false });
+  // beyond the north road: a strip of park, then houses
+  B.box(-18.8, 140, -60, RN0 - 2.0, -1.0, -0.6, M.grass, { bottom: false });
   B.box(11.0, 120, -3.0, 60, -1.0, -0.14, M.grass, { bottom: false });
   B.box(0, 11.2, 9.7, 60, -1.0, -0.14, M.grass, { bottom: false });
   B.box(-6.0, 0, 9.7, 20, -1.0, ZB, M.pavers, { bottom: false });
@@ -122,10 +132,11 @@ export function buildSite(B, M) {
     F.collide(-0.6, 0.6, -0.35, 0.35, 0, 0.5);
   }
   // trees and shrubs in the garden
+  oliveTree(frame(B, 3.45, -2.2, ZA), M);
   tree(frame(B, 10.1, -1.2, ZA), M, 3.4, 1.25, M.leaf, M.leafLight, 0.1);
   for (let i = 0; i < 12; i++) { const a = i * 2.39996, r = 0.5 + (i % 4) * 0.22; frame(B, 10.1, -1.2, ZA).sphere(M.lemon, Math.cos(a) * r, Math.sin(a) * r, 2.0 + (i % 5) * 0.28, 0.05, 1, 1, 1.2, 8); }
   tree(frame(B, 9.75, 8.1, ZA), M, 3.9, 1.5, M.leafOlive, M.leafDark, 0.16);
-  for (const [x, y, f] of [[3.3, -2.5, M.flowerPink], [4.6, -2.55, null], [5.9, -2.5, M.flowerPurple], [7.3, -2.5, null], [8.6, -2.55, M.flowerRed]]) shrub(frame(B, x, y, ZA), M, 0.42, M.leaf, M.leafDark, f);
+  for (const [x, y, f] of [[5.0, -2.55, M.flowerPink], [5.9, -2.5, M.flowerPurple], [7.3, -2.5, null], [8.6, -2.55, M.flowerRed]]) shrub(frame(B, x, y, ZA), M, 0.42, M.leaf, M.leafDark, f);
   for (const [x, y] of [[10.95, 0.6], [10.8, 2.5], [10.65, 4.4]]) shrub(frame(B, x, y, ZA), M, 0.5, M.leafLight, M.leaf, M.flowerYellow);
   shrub(frame(B, 10.45, 6.0, ZA), M, 0.45, M.leafDark, M.leaf, M.flowerPink);
   // herb pots by the kitchen window, hose reel ("galgalon") on the north wall
@@ -244,32 +255,32 @@ export function buildSite(B, M) {
   house(15.5, 24.5, -0.5, 9.5, 6.0, false);
   for (const y of [1.5, 4.5, 7.5]) { win(15.5, y, 1.5, 1.2, 1.3, -1, 0); win(15.5, y, 4.5, 1.0, 1.2, -1, 0); }
   house(14, 23, 14, 24, 6.0, true); house(3, 11, 25, 34, 6.0, false);
-  house(-33, -24, -6, 4, 6.0, false); house(-33, -24, 9, 19, 5.8, true); house(-33, -24, 24, 34, 6.0, false); house(-34, -25, -52, -42, 6.0, true);
-  for (const y of [-3, 1, 11, 16, 27, 31]) { win(-24, y, 1.5, 1.2, 1.3, 1, 0); win(-24, y, 4.4, 1.0, 1.2, 1, 0); }
-  house(-10, 0, -46, -37, 6.0, true); house(8, 18, -46, -37, 6.0, true); house(26, 36, -46, -37, 6.0, true); house(30, 39, 2, 12, 6, false); house(29, 38, -14, -5, 6, true);
-  for (const x of [-7, -3, 11, 15, 29, 33]) { win(x, -37, 1.5, 1.2, 1.3, 0, 1); win(x, -37, 4.4, 1.0, 1.2, 0, 1); }
+  house(8, 18, -46, -37, 6.0, true); house(26, 36, -46, -37, 6.0, true); house(30, 39, 2, 12, 6, false);
+  for (const x of [11, 15, 29, 33]) { win(x, -37, 1.5, 1.2, 1.3, 0, 1); win(x, -37, 4.4, 1.0, 1.2, 0, 1); }
 
   // public green: trees, path, bench
-  B.box(-1.0, 60, -10.2, -8.8, -0.3, -0.18, M.gravel, { bottom: false });
-  const T = (x, y, h, r, a = M.leaf, b = M.leafDark, z = -0.2) => tree(frame(B, x, y, z), M, h, r, a, b, 0.14, false);
-  T(1.5, -6.5, 5.5, 2.0); T(7.5, -12.5, 6.5, 2.4, M.leafDark, M.leaf); T(13.5, -6.2, 5.0, 1.9, M.leafOlive, M.leaf); T(20, -11.5, 7, 2.6); T(27, -6.5, 5.5, 2.0, M.leafLight, M.leaf);
-  T(-3.5, -12, 6, 2.2, M.leaf, M.leafLight, -0.7); T(34, -12, 6.5, 2.3);
-  { const F = frame(B, 6.0, -8.3, -0.2, 0);
+  B.box(-10, 80, -21.2, -19.8, -0.7, -0.58, M.gravel, { bottom: false });
+  const T = (x, y, h, r, a = M.leaf, b = M.leafDark, z = -0.6) => tree(frame(B, x, y, z), M, h, r, a, b, 0.14, false);
+  T(1.5, -17.5, 5.5, 2.0); T(7.5, -25.5, 6.5, 2.4, M.leafDark, M.leaf); T(13.5, -18.0, 5.0, 1.9, M.leafOlive, M.leaf); T(20, -24.5, 7, 2.6); T(27, -17.5, 5.5, 2.0, M.leafLight, M.leaf);
+  T(-9.5, -24, 6, 2.2, M.leaf, M.leafLight); T(34, -25, 6.5, 2.3); T(-14, -17.6, 5.2, 1.9, M.leafDark, M.leaf); T(44, -18.5, 6, 2.2);
+  { const F = frame(B, 6.0, -19.3, -0.6, 0);
     F.box(M.deck, -0.8, 0.8, -0.2, 0.2, 0.4, 0.45); F.box(M.deck, -0.8, 0.8, 0.16, 0.2, 0.45, 0.85);
     F.box(M.iron, -0.7, -0.65, -0.2, 0.2, 0, 0.4); F.box(M.iron, 0.65, 0.7, -0.2, 0.2, 0, 0.4); }
   // street trees, lamps, a parked car, neighbours' gardens
-  for (const y of [-9, 14, 24, 36, 48]) T(-5.6, y, 5.2, 1.7, M.leaf, M.leafDark, -0.68);
-  for (const y of [-4, 8, 20, 32, 44]) T(-19.7, y, 5.6, 1.9, M.leafDark, M.leaf, -0.68);
+  for (const y of [14, 24, 36, 48]) T(-5.6, y, 5.2, 1.7, M.leaf, M.leafDark, -0.68);
   for (const [x, y] of [[13.5, 2], [13.2, 8], [18, 12], [12.5, 13.5], [8, 21], [2, 22.5], [26, -1]]) T(x, y, 4.5 + ((x * 7) % 3), 1.6 + ((y * 3) % 2) * 0.4, M.leaf, M.leafOlive, -0.14);
-  for (const y of [-16, -1, 13, 27]) cypress(frame(B, -22.3, y, -0.7), M, 7.5, 0.8);
-  for (const [x, y] of [[-6.3, 2.0], [-6.3, 26], [-19.2, 14], [-6.3, -14]]) {
+  const streetLamp = (x, y, ax, ay) => {
     B.cyl(M.iron, x, y, -0.7, 5.2, 0.06, 8, 0.045);
-    B.beam(M.iron, [x, y, 5.15], [x + (x > -10 ? -1.3 : 1.3), y, 5.3], 0.07, 0.07);
-    B.box(x + (x > -10 ? -1.6 : 1.0), x + (x > -10 ? -1.0 : 1.6), y - 0.12, y + 0.12, 5.2, 5.3, M.aluWhite);
-  }
+    B.beam(M.iron, [x, y, 5.15], [x + ax * 1.3, y + ay * 1.3, 5.3], 0.07, 0.07);
+    B.obox(x + ax * 1.3, y + ay * 1.3, 0.6, 0.24, 5.2, 5.3, Math.atan2(ay, ax), M.aluWhite);
+  };
+  streetLamp(-6.3, 26, -1, 0); streetLamp(-6.3, 52, -1, 0);
+  for (const x of [-4.5, 22, 48]) streetLamp(x, RN1 + 0.5, 0, -1);
+  for (const x of [9, 35]) streetLamp(x, RN0 - 0.5, 0, 1);
   car(frame(B, -8.0, 16.5, -0.76, Math.PI / 2), M, M.carPaint2, 4.4);
-  car(frame(B, -17.6, -2.5, -0.76, -Math.PI / 2), M, M.cabinetDark, 4.2);
-  // low hedge along the neighbour side of the east fence, and far hills of trees for the horizon
+  car(frame(B, 21.0, RN1 - 1.25, -0.76, Math.PI), M, M.carPaint3, 4.25);
+  for (const [x, y, h, r] of [[-58, -22, 8, 3.2], [-74, 30, 9, 3.6], [-47, 62, 7.5, 3.1]]) tree(frame(B, x, y, -0.76), M, h, r, M.leafOlive, M.leaf, 0.26, false);
+  // far trees for the horizon
   for (let i = 0; i < 40; i++) {
     const a = (i / 40) * Math.PI * 2, r = 85 + (i % 5) * 9;
     tree(frame(B, Math.cos(a) * r, Math.sin(a) * r, -0.8), M, 9 + (i % 4) * 2, 4.5 + (i % 3), i % 2 ? M.leafDark : M.leaf, M.leafOlive, 0.3, false);
