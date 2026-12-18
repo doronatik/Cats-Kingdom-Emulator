@@ -204,7 +204,7 @@ export function buildHouse(B, M) {
     { s0: 0.3, s1: 1.0, z0: 0.95, z1: 2.25, kind: 'frost' },
     { s0: 3.3, s1: 5.2, z0: 0, z1: 2.3, kind: 'entrance', leaf: 1.0, swing: 1 },
   ]);
-  W(dA, dB, 0.2, g0, g1, E, [{ s0: (DL - 2.3) / 2, s1: (DL + 2.3) / 2, z0: 0.95, z1: 2.25, kind: 'window', panes: 3 }]);
+  W(dA, dB, 0.2, g0, g1, E, [{ s0: (DL - 2.3) / 2, s1: (DL + 2.3) / 2, z0: 0.95, z1: 2.25, kind: 'window', panes: 2 }]);
 
   // interior: kitchen / WC partition, WC door wall
   W([1.2, 6.95], [1.2, 9.5], 0.2, 0, g1, I);
@@ -253,10 +253,31 @@ export function buildHouse(B, M) {
     B.panel([xStartL, 4.45], [6.0, 4.45], 0.1, [[0, 0], [6.0 - xStartL, 0], [6.0 - xStartL, g1], [sL, g1], [sL, gB], [sK, hW], [0, hW]], { plus: int, minus: int, edge: int });
     B.collide(xStartL, 6.0, 4.4, 4.5, 0, g1, true);
   }
-  // spine wall between the flights, from the ground to the guard of the attic flight
+  // spine between the flights: a solid wall up to the string of the flight that climbs from the
+  // first-floor lobby; that flight and the return flight above it only have a railing, so the
+  // stair well is open on the first floor. At the attic the landing keeps a solid guard.
   const xG = 3.9; // the attic landing covers the north flight up to here
-  const gG = L2 + 0.95 - ((xG - xTopU) / (XL - xTopU)) * (L2 - hLand2);
-  B.panel([xStartL, SP], [XL, SP], 0.1, [[0, 0], [XL - xStartL, 0], [XL - xStartL, hLand2 + 0.95], [xG - xStartL, gG], [xG - xStartL, L2 + 0.95], [xTopU - xStartL, L2 + 0.95], [xTopU - xStartL, L2 - SLAB], [0, L2 - SLAB]], { plus: int, minus: int, edge: int });
+  const PS = { plus: int, minus: int, edge: int };
+  const sL1 = XL - xStartL;
+  B.panel([xStartL, SP], [XL, SP], 0.1, [[0, 0], [sL1, 0], [sL1, hLand2 + 0.03], [0, L1 + r2 + 0.03]], PS);
+  B.panel([xTopU, SP], [xG, SP], 0.1, [[0, L2 - SLAB], [xG - xTopU, L2 - SLAB], [xG - xTopU, L2 + 0.95], [0, L2 + 0.95]], PS);
+  // railing: timber handrail on slim iron balusters; zb / zh = foot and handrail height at x
+  const railing = (xa, xb, y, zb, zh) => {
+    const n = Math.max(1, Math.round(Math.abs(xb - xa) / 0.12));
+    for (let i = 1; i < n; i++) {
+      const x = xa + ((xb - xa) * i) / n;
+      B.box(x - 0.007, x + 0.007, y - 0.007, y + 0.007, zb(x), zh(x) - 0.02, M.iron);
+    }
+    B.beam(M.woodDark, [xa, y, zh(xa)], [xb, y, zh(xb)], 0.055, 0.05);
+  };
+  const post = (x, y, z0, z1) => { B.box(x - 0.035, x + 0.035, y - 0.035, y + 0.035, z0, z1, M.woodDark); };
+  const nose1 = (x) => L1 + r2 + ((x - xStartL) / TR) * r2; // nosing line of the flight from the lobby
+  const nose2 = (x) => hLand2 + r2 + ((XL - x) / TR) * r2; // nosing line of the return flight to the attic
+  railing(xStartL + 0.035, XL - 0.035, SP, (x) => nose1(x) + 0.02, (x) => nose1(x) + 0.92);
+  post(xStartL + 0.035, SP, L1 + r2, nose1(xStartL) + 0.97);
+  post(XL - 0.035, SP, hLand2, hLand2 + 1.1);
+  railing(XL - 0.035, xG, SP + 0.08, (x) => nose2(x) - r2, (x) => nose2(x) + 0.92);
+  post(XL - 0.035, SP + 0.08, hLand2, hLand2 + 1.1);
   B.collide(xStartL, xTopU, SP - 0.05, SP + 0.05, 0, L2 - SLAB, true);
   B.collide(xTopU, xG, SP - 0.05, SP + 0.05, 0, L2 + 0.95, true);
   for (let i = 0; i < 7; i++) {
@@ -273,8 +294,7 @@ export function buildHouse(B, M) {
   B.box(XL - 0.025, 6.0, 4.5, 6.3, hLand2, hLand2 + 0.035, M.wood);
   B.floor(XL, 6.05, 4.45, 6.35, hLand2 + 0.035);
   flight(B, M, XL, -1, 5.5, 6.3, hLand2, 8, r2, TR);
-  B.beam(M.woodDark, [xStartL, SP - 0.09, L1 + r2 + 0.9], [XL, SP - 0.09, hLand2 + 0.9], 0.045, 0.045);
-  B.beam(M.woodDark, [XL, SP + 0.09, hLand2 + 0.9], [xTopU, SP + 0.09, L2 + 0.9], 0.045, 0.045);
+  B.beam(M.woodDark, [xG, SP + 0.09, nose2(xG) + 0.9 - r2], [xTopU, SP + 0.09, L2 + 0.9], 0.045, 0.045);
 
   const hole = [[xStartL, 4.5], [6.0, 4.5], [6.0, 6.3], [xTopU, 6.3], [xTopU, SP], [xStartL, SP]];
 
@@ -468,14 +488,20 @@ export function buildHouse(B, M) {
   // =========================================================== ROOF  (1) clay tiles, grey-blue, 52%
   const nPoly = [[1.42, -0.5], [6.9, -0.5], [6.9, 4.0], [-1.1, 4.0], [-1.1, 3.7], [-0.5, 3.7], [-0.5, 2.55]];
   const sPoly = [[6.9, 4.0], [6.9, 6.62], [2.4, 6.62], [2.4, 8.4], [-1.1, 8.4], [-1.1, 4.0]];
+  // roof window over the bed of the attic bedroom, between two rafters of the north slope
+  const SKY = { x0: 3.98, x1: 4.62, y0: 1.6, y1: 2.7 };
+  const skyHole = () => [[SKY.x0, SKY.y0], [SKY.x0, SKY.y1], [SKY.x1, SKY.y1], [SKY.x1, SKY.y0]].map((p) => new THREE.Vector2(p[0], p[1]));
   const roofPart = (poly, nSign) => {
     const contour = poly.map((p) => new THREE.Vector2(p[0], p[1]));
     if (THREE.ShapeUtils.isClockWise(contour)) contour.reverse();
-    const tris = THREE.ShapeUtils.triangulateShape(contour, []);
+    const hs = [];
+    if (nSign < 0) { const h = skyHole(); if (!THREE.ShapeUtils.isClockWise(h)) h.reverse(); hs.push(h); }
+    const tris = THREE.ShapeUtils.triangulateShape(contour, hs);
+    const allPts = contour.concat(...hs);
     const n = new THREE.Vector3(0, 1, nSign * 0.52).normalize();
     const nb = n.clone().negate();
     for (const t of tris) {
-      const pts = t.map((i) => contour[i]);
+      const pts = t.map((i) => allPts[i]);
       B.polyAuto(M.roof, pts.map((p) => P(p.x, p.y, roofTop(p.y))), n);
       B.polyAuto(M.wood, pts.map((p) => P(p.x, p.y, roofTop(p.y) - 0.2)), nb);
     }
@@ -526,11 +552,28 @@ export function buildHouse(B, M) {
       if (part.length < 3) continue;
       const contour = part.map((p) => new THREE.Vector2(p[0], p[1]));
       if (THREE.ShapeUtils.isClockWise(contour)) contour.reverse();
+      const hs = [];
+      if (nSign < 0 && inPoly(room, (SKY.x0 + SKY.x1) / 2, (SKY.y0 + SKY.y1) / 2)) { const h = skyHole(); if (!THREE.ShapeUtils.isClockWise(h)) h.reverse(); hs.push(h); }
+      const all = contour.concat(...hs);
       const nb = new THREE.Vector3(0, -1, -nSign * 0.52).normalize();
-      for (const t of THREE.ShapeUtils.triangulateShape(contour, [])) {
-        B.polyAuto(M.woodWhite, t.map((i) => P(contour[i].x, contour[i].y, roofTop(contour[i].y) - 0.215)), nb);
+      for (const t of THREE.ShapeUtils.triangulateShape(contour, hs)) {
+        B.polyAuto(M.woodWhite, t.map((i) => P(all[i].x, all[i].y, roofTop(all[i].y) - 0.215)), nb);
       }
     }
+  }
+  {
+    // roof window: white lining through the roof build-up, grey frame on the tiles, glass
+    const { x0, x1, y0, y1 } = SKY, len = y1 - y0;
+    const zt = (y) => roofTop(y) + 0.05, zb = (y) => roofTop(y) - 0.225;
+    for (const x of [x0 + 0.01, x1 - 0.01]) B.panel([x, y0], [x, y1], 0.02, [[0, zb(y0)], [len, zb(y1)], [len, zt(y1)], [0, zt(y0)]], M.white);
+    B.box(x0, x1, y0, y0 + 0.02, zb(y0), zt(y0), M.white);
+    B.box(x0, x1, y1 - 0.02, y1, zb(y1), zt(y1), M.white);
+    const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.atan(0.52));
+    const sl = len * Math.hypot(1, 0.52), yc = (y0 + y1) / 2, xc = (x0 + x1) / 2;
+    const put = (mat, w, h, l, x, y, dz) => B.mesh(mat, new THREE.BoxGeometry(w, h, l), new THREE.Matrix4().compose(P(x, y, roofTop(y) + dz), q, new THREE.Vector3(1, 1, 1)));
+    put(M.glass, x1 - x0 - 0.04, 0.012, sl - 0.04, xc, yc, 0.03);
+    for (const x of [x0 - 0.02, x1 + 0.02]) put(M.alu, 0.07, 0.07, sl + 0.11, x, yc, 0.045);
+    for (const y of [y0 - 0.02, y1 + 0.02]) put(M.alu, x1 - x0 + 0.11, 0.07, 0.07, xc, y, 0.045);
   }
   // exposed rafters under the roof, cut where they pass from a white room to brown timber
   const rafter = (x, ya, yb) => {
@@ -577,7 +620,7 @@ export function buildHouse(B, M) {
   room('חדר כביסה', 0, 2.7, 0, 2.15, L1);
   room('מסתור כביסה', 1.7, 3.65, -0.7, 0, L1);
   room('חדר רחצה', 0, 2.7, 2.15, 4.35, L1);
-  room('פינת מחשב', -0.6, 3.04, 4.35, 6.3, L1);
+  room('לובי', -0.6, 3.04, 4.35, 6.3, L1);
   room('חדר שינה', -1.0, 2.3, 6.3, 9.7, L1);
   room('ממ"ד', 2.5, 6.0, 6.4, 9.7, L1);
   room('חדר שינה בעליית הגג', 2.8, 6.4, 0, 4.4, L2);
@@ -587,7 +630,7 @@ export function buildHouse(B, M) {
   room('מרפסת גג', 2.5, 6.0, 6.5, 9.7, L2 - 0.1);
 
   const lamp = (x, y, z, power = 1, kind = 'spot') => B.lamps.push({ x, y, z, power, kind });
-  lamp(4.4, 2.2, g1, 1.1, 'flush'); lamp(1.3, 2.6, g1, 0.9, 'flush'); lamp(1.7, 5.4, g1, 0.8); lamp(3.6, 8.0, g1, 1.1); lamp(0.65, 8.7, g1, 0.5);
+  lamp(4.4, 2.2, g1, 1.1, 'flush'); lamp(1.4, 3.0, g1, 0.9, 'flush'); lamp(1.7, 5.4, g1, 0.8); lamp(3.6, 7.9, g1, 1.1, 'flush'); lamp(0.65, 8.7, g1, 0.5);
   lamp(4.5, 2.2, f1, 1.0, 'pendant'); lamp(1.5, 3.3, f1, 0.7); lamp(1.9, 1.1, f1, 0.5); lamp(1.3, 5.3, f1, 0.8); lamp(0.75, 7.9, f1, 0.9, 'pendant'); lamp(4.1, 8.0, f1, 0.9);
   lamp(4.6, 5.35, f1, 0.6);
  lamp(4.5, 3.4, 8.6, 0.7, 'spot');

@@ -58,34 +58,45 @@ export function buildFurniture(B, M) {
   cat(at(5.05, 1.2, 0.5, 0.5), M, M.catOrange, 'sleep');
   armchair(at(2.95, 2.0, 0, 2.4), M, M.fabricGreen);
   B.rug(M.rug1, 3.15, 5.65, 1.8, 3.65, 0.012);
-  { const F = at(4.4, 2.6, 0);
-    F.rbox(M.wood, -0.55, 0.55, -0.3, 0.3, 0.33, 0.38, 0.012); F.box(M.wood, -0.5, 0.5, -0.25, 0.25, 0.12, 0.14);
-    for (const [x, y] of [[-0.5, -0.25], [0.5, -0.25], [-0.5, 0.25], [0.5, 0.25]]) F.box(M.iron, x - 0.015, x + 0.015, y - 0.015, y + 0.015, 0, 0.33);
-    books(F.sub(0, 0, 0, E), M, -0.1, 0.02, 0.25, 0.14, 0.2, 3);
-    plant(F.sub(-0.3, 0.05, 0.38), M, 0.25, 'small'); F.box(M.books[1], 0.1, 0.36, -0.12, 0.08, 0.38, 0.41); F.box(M.books[4], 0.12, 0.34, -0.1, 0.06, 0.41, 0.435);
-    F.collide(-0.55, 0.55, -0.3, 0.3, 0, 0.38); }
+  { // two round coffee tables: oak, and a smaller black one
+    const F = at(4.2, 2.65, 0);
+    F.cyl(M.oak, 0, 0, 0.37, 0.41, 0.45, 40);
+    for (const a of [0.5, 2.6, 4.7]) F.beam(M.oak, [Math.cos(a) * 0.3, Math.sin(a) * 0.3, 0.37], [Math.cos(a) * 0.38, Math.sin(a) * 0.38, 0], 0.035, 0.035);
+    plant(F.sub(-0.12, 0.08, 0.41), M, 0.25, 'small'); F.box(M.books[1], 0.02, 0.28, -0.2, 0.0, 0.41, 0.44); F.box(M.books[4], 0.04, 0.26, -0.18, -0.02, 0.44, 0.465);
+    F.collide(-0.38, 0.38, -0.38, 0.38, 0, 0.41);
+    const G = at(4.95, 2.95, 0);
+    G.cyl(M.black, 0, 0, 0.46, 0.485, 0.27, 32);
+    for (const a of [0.2, 2.3, 4.4]) G.beam(M.black, [Math.cos(a) * 0.2, Math.sin(a) * 0.2, 0.46], [Math.cos(a) * 0.24, Math.sin(a) * 0.24, 0], 0.018, 0.018);
+    G.cyl(M.whiteGloss, 0.05, -0.03, 0.485, 0.56, 0.045, 14, 0.035);
+    G.collide(-0.23, 0.23, -0.23, 0.23, 0, 0.485); }
   // media unit + TV on the stair wall
   { const F = at(4.15, 4.2, 0, N);
     cabinet(F, M, 1.8, 0.38, 0.12, 0.5, M.woodLight, 3, null, { front: M.wood });
     for (const x of [-0.8, 0.8]) F.box(M.iron, x - 0.015, x + 0.015, -0.15, 0.15, 0, 0.12);
     plant(F.sub(0.72, 0, 0.5), M, 0.35, 'small'); books(F, M, -0.85, -0.55, 0.0, 0.5, 0.18, 9); }
   tv(4.15, 4.385, 0.72, 1.3, 0, -1);
-  floorLamp(at(2.72, 0.62), M);
+  // oak bookcases (2 m high) to the left of the sofa, against the north wall
+  bookshelf(at(2.2, 0.36, 0, S), M, 0.55, 2.0, 0.3, M.oak, 5, 11);
+  bookshelf(at(2.75, 0.36, 0, S), M, 0.55, 2.0, 0.3, M.oak, 5, 12);
   plant(at(5.92, 0.55), M, 1.7, 'tree');
   plant(at(5.75, 4.05), M, 1.1, 'snake');
   frameArt(M.art1, 6.195, 1.05, 1.55, 0.9, 0.65, -1, 0);
   rod(6.15, 1.6, 6.15, 4.2, 2.42); curtain(6.15, 1.65, 6.15, 2.0, 0.03, 2.42); curtain(6.15, 3.8, 6.15, 4.18, 0.03, 2.42);
-  rod(2.8, 0.26, 6.0, 0.26, 2.4); curtain(2.82, 0.26, 3.0, 0.26, 0.6, 2.4); curtain(5.8, 0.26, 5.98, 0.26, 0.6, 2.4);
+  rod(3.04, 0.26, 6.0, 0.26, 2.4); curtain(3.05, 0.26, 3.12, 0.26, 0.6, 2.4); curtain(5.8, 0.26, 5.98, 0.26, 0.6, 2.4);
 
   // ---- dining corner by the diagonal window
-  { const F = at(1.3, 2.95, 0, N);
-    table(F, M, 1.45, 0.85, 0.75, M.woodLight, M.woodLight);
-    chair(F.sub(-0.35, -0.62, 0, S), M, M.fabricBeige); chair(F.sub(0.35, -0.62, 0, S), M, M.fabricBeige);
-    chair(F.sub(-0.35, 0.62, 0, N), M, M.fabricBeige); chair(F.sub(0.35, 0.62, 0, N), M, M.fabricBeige);
-    chair(F.sub(0.98, 0, 0, W), M, M.fabricBeige);
+  { // round oak table with six turquoise chairs
+    const F = at(1.4, 3.0, 0, N);
+    F.cyl(M.oak, 0, 0, 0.71, 0.75, 0.6, 48);
+    F.cyl(M.oak, 0, 0, 0.05, 0.71, 0.07, 16, 0.06); F.cyl(M.oak, 0, 0, 0, 0.05, 0.3, 28, 0.26);
+    F.collide(-0.5, 0.5, -0.5, 0.5, 0, 0.75);
+    for (let i = 0; i < 6; i++) {
+      const a = Math.PI / 6 + (i * Math.PI) / 3;
+      chair(F.sub(-Math.sin(a) * 0.8, Math.cos(a) * 0.8, 0, a), M, M.fabricTurquoise, M.oak);
+    }
     F.cyl(M.whiteGloss, 0, 0, 0.75, 0.9, 0.05, 12, 0.07);
     F.blob(M.leafLight, 0, 0, 1.03, 0.12); F.sphere(M.flowerPink, 0.05, 0.03, 1.12, 0.04); F.sphere(M.flowerRed, -0.06, -0.02, 1.1, 0.04); F.sphere(M.flowerYellow, 0, -0.07, 1.14, 0.035);
-    B.rug(M.rug3, 0.35, 2.3, 2.05, 3.85, 0.011); }
+    B.rug(M.rug3, 0.4, 2.4, 2.0, 4.0, 0.011); }
   plant(at(0.55, 4.05), M, 1.5, 'tree');
   frameArt(M.art3, 0.205, 3.4, 1.55, 0.5, 0.7, 1, 0, M.woodLight);
 
@@ -132,15 +143,6 @@ export function buildFurniture(B, M) {
     B.cyl(M.woodLight, 2.4, 9.25, 0.9, 0.96, 0.15, 18, 0.11);
     for (const [x, y, m] of [[2.36, 9.22, M.lemon], [2.45, 9.29, M.flowerRed], [2.42, 9.2, M.flowerYellow], [2.33, 9.3, M.leafLight]]) at(x, y, 1.0).sphere(m, 0, 0, 0, 0.04);
     plant(at(5.62, 7.4, 0.9), M, 0.3, 'small'); plant(at(5.62, 9.1, 0.9), M, 0.34, 'small');
-    // island with stools
-    const Fi = at(3.45, 7.6, 0, N);
-    Fi.box(M.cabinetDark, -0.85, 0.85, -0.2, 0.36, 0.08, 0.88); Fi.box(M.black, -0.8, 0.8, -0.15, 0.31, 0, 0.08);
-    Fi.rbox(M.marble, -0.95, 0.95, -0.46, 0.4, 0.88, 0.93, 0.012);
-    for (let i = 0; i < 4; i++) Fi.box(M.cabinetDark, -0.84 + i * 0.42 + 0.005, -0.84 + (i + 1) * 0.42 - 0.005, 0.36, 0.375, 0.1, 0.87);
-    Fi.collide(-0.95, 0.95, -0.46, 0.4, 0, 0.93);
-    for (const x of [-0.6, 0, 0.6]) stool(Fi.sub(x, -0.62), M);
-    Fi.cyl(M.whiteGloss, 0.5, 0, 0.93, 1.0, 0.13, 18, 0.09); Fi.box(M.woodLight, -0.6, -0.2, -0.15, 0.15, 0.93, 0.95);
-    for (const x of [-0.45, 0.45]) { Fi.cyl(M.black, x, -0.05, 1.75, 2.85, 0.004, 4); Fi.cyl(M.lampShade, x, -0.05, 1.55, 1.75, 0.11, 16, 0.03); }
   }
   // ---- cupboard in the low end of the open space under the stairs
   cabinet(at(4.85, 5.9, 0, S), M, 0.7, 0.8, 0.06, 0.9, M.cabinet, 2, M.steel, { collide: false });
@@ -253,7 +255,6 @@ export function buildFurniture(B, M) {
   plant(at(5.96, 3.0, L2 + 0.88), M, 0.4, 'small');
   { const F = at(5.96, 3.75, L2 + 0.88); books(F, M, -0.15, 0.15, 0, 0, 0.2, 5); }
   frameArt(M.art2, 4.55, 4.295, L2 + 1.5, 0.9, 0.6, 0, -1, M.woodLight);
-  { const F = at(4.6, 3.05, L2); F.rbox(M.fabricBeige, -0.6, 0.6, -0.2, 0.2, 0.3, 0.42, 0.05); for (const [x, y] of [[-0.52, -0.14], [0.52, -0.14], [-0.52, 0.14], [0.52, 0.14]]) F.cyl(M.woodLight, x, y, 0, 0.3, 0.02, 8); F.collide(-0.6, 0.6, -0.2, 0.2, 0, 0.42); }
   // low storage under the north slope, day-bed under the south slope
   B.box(1.95, 2.65, 0.3, 0.72, L2, L2 + 0.42, M.woodLight); B.box(1.5, 1.9, 0.75, 1.1, L2, L2 + 0.42, M.white);
   { const F = at(0.8, 7.2, L2, N); F.box(M.woodLight, -1.0, 1.0, -0.42, 0.42, 0, 0.22); F.rbox(M.fabricWhite, -0.98, 0.98, -0.4, 0.4, 0.22, 0.38, 0.05); F.rbox(M.fabricRose, -0.95, -0.5, -0.3, 0.3, 0.36, 0.48, 0.05); F.rbox(M.fabricGreen, 0.1, 0.95, -0.38, 0.38, 0.37, 0.42, 0.03); }

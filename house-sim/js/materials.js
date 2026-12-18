@@ -478,6 +478,8 @@ export function makeMaterials(renderer) {
   M.woodDark = std({ map: T(w.col), roughness: 0.55 }, { uvScale: 1.2 });
   w = woodPlanks(512, 3, 0xd3b48c, 34, { joints: 1 });
   M.woodLight = std({ map: T(w.col), roughness: 0.55 }, { uvScale: 1.2 });
+  w = woodPlanks(512, 3, 0xc39a62, 37, { joints: 1 });
+  M.oak = std({ map: T(w.col), bumpMap: T(w.bump, false), bumpScale: 0.15, roughness: 0.5 }, { uvScale: 1.0 });
   w = woodPlanks(512, 4, 0xf1eee6, 36, { joints: 1 });
   M.woodWhite = std({ map: T(w.col), bumpMap: T(w.bump, false), bumpScale: 0.25, roughness: 0.7 }, { uvScale: 1.2 });
   w = woodPlanks(512, 5, 0x7a5233, 35, { joints: 1 });
@@ -524,6 +526,7 @@ export function makeMaterials(renderer) {
   M.fabricRose = fab(97, 0xc98d8d);
   M.fabricDark = fab(98, 0x2f3338);
   M.fabricTeal = fab(99, 0x3f8a8a);
+  M.fabricTurquoise = fab(98, 0x2bb3ad);
   M.leather = std({ color: 0x6a4630, roughness: 0.55 });
   M.curtain = std({ map: T(noiseTex(256, 101, 0xe9e4da, 0.06, 0.12, [64, 128])), roughness: 1, side: THREE.DoubleSide, transparent: true, opacity: 0.93 }, { uvScale: 0.6 });
   M.rug1 = std({ map: T(rugTex(512, 111, '#b9a68c', '#6e3b2f', '#3f4d5c')), roughness: 1 }, { ownUV: true });
