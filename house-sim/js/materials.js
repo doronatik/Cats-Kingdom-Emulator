@@ -515,7 +515,7 @@ export function makeMaterials(renderer) {
   M.blackGloss = std({ color: 0x0a0a0c, roughness: 0.08, metalness: 0.4 });
   M.rubber = std({ color: 0x1a1a1a, roughness: 0.9 });
   M.iron = std({ color: 0x2b2d30, roughness: 0.55, metalness: 0.6 });
-  M.ironGrey = std({ color: 0x484c51, roughness: 0.5, metalness: 0.55 }); // dark grey painted iron (fence, gates)
+  M.ironGrey = std({ color: 0x53575c, roughness: 0.6, metalness: 0.15 }); // dark grey painted iron (fence, gates)
   M.brass = std({ color: 0xc9a45a, roughness: 0.3, metalness: 0.9 });
 
   const fab = (seed, color) => std({ map: T(noiseTex(256, seed, color, 0.1, 0.22, [64, 128])), roughness: 1 }, { uvScale: 0.5 });

@@ -16,9 +16,16 @@ export function fenceRun(B, M, a, b, zBase, zTop, opt = {}) {
   const cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
   const g0 = opt.ground ?? -1.0;
   const wallMat = opt.mat || M.stone;
-  B.obox(cx, cy, len + 0.2, 0.2, g0, zBase, rot, wallMat);
-  B.obox(cx, cy, len + 0.26, 0.28, zBase, zBase + 0.05, rot, M.coping);
-  if (zTop > zBase + 0.1) {
+  if (!opt.fenceOnly) {
+    B.obox(cx, cy, len + 0.2, 0.2, g0, zBase, rot, wallMat);
+    B.obox(cx, cy, len + 0.26, 0.28, zBase, zBase + 0.05, rot, M.coping);
+  }
+  if (opt.panel && zTop > zBase + 0.1) {
+    // wide sheet-metal boards with a narrow gap between them, on square posts
+    const n = Math.max(1, Math.round(len / 2.2)), k = Math.max(1, Math.round((zTop - zBase - 0.05) / opt.panel)), gap = 0.07, h = (zTop - zBase - 0.05 - k * gap) / k;
+    for (let i = 0; i <= n; i++) { const t = i / n; B.obox(a[0] + dx * t, a[1] + dy * t, 0.07, 0.07, zBase + 0.05, zTop + 0.02, rot, opt.post || M.alu); }
+    for (let i = 0; i < k; i++) { const z = zBase + 0.05 + gap + i * (h + gap); B.obox(cx, cy, len + (opt.fenceOnly ? 0.06 : 0), 0.03, z, z + h, rot, opt.slat || M.deck); }
+  } else if (zTop > zBase + 0.1) {
     const n = Math.max(1, Math.round(len / 1.6));
     for (let i = 0; i <= n; i++) {
       const t = i / n; B.obox(a[0] + dx * t, a[1] + dy * t, 0.06, 0.06, zBase + 0.05, zTop + 0.03, rot, opt.post || M.alu);
@@ -26,7 +33,7 @@ export function fenceRun(B, M, a, b, zBase, zTop, opt = {}) {
     const slat = opt.slat || M.deck;
     for (let z = zBase + 0.1; z < zTop - 0.04; z += 0.115) B.obox(cx, cy, len, 0.022, z, z + 0.09, rot, slat);
   }
-  B.collideO(cx, cy, len + 0.2, 0.24, -1.5, Math.max(zTop, zBase) + 0.3, rot, true);
+  if (!opt.fenceOnly) B.collideO(cx, cy, len + 0.2, 0.24, -1.5, Math.max(zTop, zBase) + 0.3, rot, true);
 }
 
 export function buildSite(B, M) {
@@ -213,38 +220,48 @@ export function buildSite(B, M) {
   const SW0 = ZB + 2.0, SW1 = SW0 + 0.6;
   fence(NW, ARC[7], SW0, SW1, IR);
   fence(ARC[7], ARC[6], SW0, SW1, IR);
-  // between the pedestrian gate and the driveway gate: the same 2 m wall, with no fence on top
+  // between the pedestrian gate and the driveway gate: a block wall about 1.05 m high, and on it a fence of wide
+  // dark grey boards up to 2 m; the wall is interrupted by the gate of the bin enclosure (below)
   const GN = [-5.09, 6.72];   // north end of the driveway gate, in line with the car port
-  // the wall is interrupted by the gate of the bin enclosure (below); a stone lintel carries on over it
+  const W0 = ZB + 1.05, W1 = ZB + 2.0, PF = { ...IR, panel: 0.42, fenceOnly: true };
   const BP1 = [-4.093, 1.64], BP2 = [-4.413, 2.76];
-  fence(ARC[5], BP1, SW0, SW0);
-  fence(BP2, ARC[3], SW0, SW0);
-  fence(ARC[3], ARC[2], SW0, SW0);
-  fence(ARC[2], GN, SW0, SW0);
-  { // ---- bin enclosure ("mistor ashpa"): three plastered sides inside the court, an iron gate to the street
-    const zT = 0.5, xe = -2.85, yn = 1.52, ys = 2.88, t = 0.2;
+  fence(ARC[5], BP1, W0, W0);
+  fence(BP2, ARC[3], W0, W0);
+  fence(ARC[3], ARC[2], W0, W0);
+  fence(ARC[2], GN, W0, W0);
+  fence(ARC[5], ARC[4], W0, W1, PF); fence(ARC[4], ARC[3], W0, W1, PF); fence(ARC[3], ARC[2], W0, W1, PF); fence(ARC[2], GN, W0, W1, PF);
+  B.collideO((ARC[5][0] + ARC[3][0]) / 2, (ARC[5][1] + ARC[3][1]) / 2, 2.0, 0.3, W0, W1 + 0.3, Math.atan2(ARC[3][1] - ARC[5][1], ARC[3][0] - ARC[5][0]), true);
+  B.collideO((GN[0] + ARC[3][0]) / 2, (GN[1] + ARC[3][1]) / 2, 3.6, 0.3, W0, W1 + 0.3, Math.atan2(GN[1] - ARC[3][1], GN[0] - ARC[3][0]), true);
+  { // ---- bin enclosure ("mistor ashpa"): three sides of the same blockwork and height as the wall, an iron gate to the street
+    const zT = W0, xe = -2.85, yn = 1.52, ys = 2.88, t = 0.2;
     const U = (g, z0, z1, mat) => B.prism([[-4.15 , yn - g], [xe + g, yn - g], [xe + g, ys + g], [-4.47, ys + g], [-4.47, ys - t - g], [xe - t - g, ys - t - g], [xe - t - g, yn + t + g], [-4.15, yn + t + g]],
       z0, z1, { top: mat, side: mat, bottom: null });
-    U(0, -1.0, zT, M.plaster); U(0.035, zT, zT + 0.05, M.coping);
+    U(0, -1.0, zT, M.stone); U(0.035, zT, zT + 0.05, M.coping);
     B.collide(-4.2, xe, yn, yn + t, -1.5, zT + 0.3, true); B.collide(-4.5, xe, ys - t, ys, -1.5, zT + 0.3, true); B.collide(xe - t, xe, yn, ys, -1.5, zT + 0.3, true);
     // gate in the street wall
     const dx = BP2[0] - BP1[0], dy = BP2[1] - BP1[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, rot = Math.atan2(dy, dx);
-    const a = [BP1[0] + ux * 0.1, BP1[1] + uy * 0.1], len = L - 0.2, cx = a[0] + ux * len / 2, cy = a[1] + uy * len / 2, gT = ZB + 1.3;
-    B.obox(cx, cy, len, 0.2, gT + 0.04, SW0, rot, M.stone); B.obox(cx, cy, len + 0.02, 0.28, SW0, SW0 + 0.05, rot, M.coping);
+    const a = [BP1[0] + ux * 0.1, BP1[1] + uy * 0.1], len = L - 0.2, cx = a[0] + ux * len / 2, cy = a[1] + uy * len / 2, gT = W0 - 0.02;
+    B.obox(cx, cy, len + 0.02, 0.28, W0, W0 + 0.05, rot, M.coping);   // the coping runs on over the gate
     B.obox(cx, cy, len - 0.03, 0.03, ZB + 0.05, gT, rot, M.ironGrey);
-    for (const z of [ZB + 0.05, ZB + 0.66, gT - 0.06]) B.obox(cx, cy, len - 0.03, 0.055, z, z + 0.06, rot, M.ironGrey);
+    for (const z of [ZB + 0.05, ZB + 0.52, gT - 0.06]) B.obox(cx, cy, len - 0.03, 0.055, z, z + 0.06, rot, M.ironGrey);
     for (const sd of [0.045, len - 0.045]) B.obox(a[0] + ux * sd, a[1] + uy * sd, 0.06, 0.055, ZB + 0.05, gT, rot, M.ironGrey);
-    for (const sg of [-1, 1]) B.obox(cx + ux * (len / 2 - 0.14) + uy * 0.04 * sg, cy + uy * (len / 2 - 0.14) - ux * 0.04 * sg, 0.03, 0.04, ZB + 0.72, ZB + 0.86, rot, M.steel); // handle
+    for (const sg of [-1, 1]) B.obox(cx + ux * (len / 2 - 0.14) + uy * 0.04 * sg, cy + uy * (len / 2 - 0.14) - ux * 0.04 * sg, 0.03, 0.04, ZB + 0.62, ZB + 0.76, rot, M.steel); // handle
     for (const z of [ZB + 0.3, gT - 0.3]) B.obox(a[0] + ux * 0.02 + uy * 0.03, a[1] + uy * 0.02 - ux * 0.03, 0.05, 0.04, z, z + 0.09, rot, M.iron); // hinges, street side
-    B.collideO(cx, cy, len + 0.2, 0.24, -1.5, SW0 + 0.3, rot, true);
+    B.collideO(cx, cy, len + 0.2, 0.24, -1.5, W1 + 0.3, rot, true);
     // the green wheelie bin inside, as tall as the enclosure, its front to the gate
     const F = frame(B, -3.6, 2.2, ZB, -Math.PI / 2), G = M.plasticGreen;
     const body = new THREE.CylinderGeometry(Math.SQRT1_2, Math.SQRT1_2 * 0.8, 1, 4, 1); body.rotateY(Math.PI / 4);
-    F.geo(G, body, 0, 0, 0.56, 0, 0.58, 1.0, 0.7, false); body.dispose();
-    F.box(G, -0.3, 0.3, -0.37, 0.37, 1.04, 1.07);                         // rim
-    F.rbox(G, -0.31, 0.31, -0.39, 0.37, 1.07, 1.13, 0.02);                // lid
-    F.box(G, -0.26, 0.26, 0.37, 0.43, 1.0, 1.04); F.box(M.black, -0.24, 0.24, 0.42, 0.45, 1.0, 1.03); // grab bar at the back
-    F.box(G, -0.2, 0.2, -0.41, -0.39, 1.075, 1.105);                      // lid grip
+    F.geo(G, body, 0, 0, 0.52, 0, 0.58, 0.92, 0.7, false); body.dispose();
+    F.box(G, -0.3, 0.3, -0.37, 0.37, 0.97, 1.0);                          // rim
+    F.rbox(G, -0.31, 0.31, -0.39, 0.37, 1.0, 1.06, 0.02);                 // lid
+    F.box(G, -0.26, 0.26, 0.37, 0.43, 0.93, 0.97); F.box(M.black, -0.24, 0.24, 0.42, 0.45, 0.93, 0.96); // grab bar at the back
+    F.box(G, -0.2, 0.2, -0.41, -0.39, 1.005, 1.035);                      // lid grip
+    // planter boxes with trailing greenery on top of the enclosure wall, as on site
+    for (const [px, py, yw] of [[-2.95, 2.0, Math.PI / 2], [-3.45, 2.78, Math.PI]]) {
+      const Q = frame(B, px, py, zT + 0.05, yw);
+      Q.rbox(M.whiteGloss, -0.3, 0.3, -0.08, 0.08, 0, 0.13, 0.015); Q.box(M.soil, -0.28, 0.28, -0.065, 0.065, 0.12, 0.134);
+      for (let i = 0; i < 7; i++) { const x = -0.26 + i * 0.087; Q.blob(i % 2 ? M.leaf : M.leafLight, x, -0.02, 0.2, 0.085); Q.blob(i % 3 ? M.leafDark : M.leaf, x + 0.03, -0.13, 0.06 - (i % 3) * 0.07, 0.075); }
+    }
     const wh = new THREE.CylinderGeometry(0.1, 0.1, 0.05, 14); wh.rotateZ(Math.PI / 2);
     for (const x of [-0.27, 0.27]) F.geo(M.black, wh, x, 0.3, 0.1, 0, 1, 1, 1, false); wh.dispose();
     F.box(M.black, -0.27, 0.27, 0.29, 0.31, 0.09, 0.11);                  // axle
