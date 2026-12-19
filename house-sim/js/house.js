@@ -500,7 +500,7 @@ export function buildHouse(B, M) {
   // hinged at its south jamb, opening east into the bedroom
   B.doors.push({ x: 2.75, y: cdY1 - 0.005, z: L2 + 0.005, w: cdY1 - cdY0 - 0.01, h: cdH - 0.01, a0: -Math.PI / 2, swing: 1, style: 'interior', cx: 2.75, cy: (cdY0 + cdY1) / 2 });
   // its south wall, with the door on the right at the top of the stairs
-  W([2.8, 4.4], [6.2, 4.4], 0.2, L2, U(4.5), I, [{ s0: 0.15, s1: 1.0, z0: L2, z1: L2 + 2.0, kind: 'door', swing: 1 }]);
+  W([2.8, 4.4], [6.2, 4.4], 0.2, L2, U(4.5), I, [{ s0: 0.15, s1: 1.0, z0: L2, z1: L2 + 2.0, kind: 'door', swing: -1, max: 1.6 }]);
   // guard at the open side of the stair hole
   B.box(xG, xG + 0.1, 4.5, SP + 0.05, a0, L2 + 0.95, int);
   B.collide(xG, xG + 0.1, 4.5, SP + 0.05, L2, L2 + 0.95, true);

@@ -120,8 +120,17 @@ export function buildFurniture(B, M) {
     F.collide(-0.5, 0.5, -0.5, 0.5, 0, 0.75);
     for (let i = 0; i < 6; i++) {
       const a = Math.PI / 6 + (i * Math.PI) / 3, r = i === 4 ? 0.8 : 0.62;
-      chair(F.sub(-Math.sin(a) * r, Math.cos(a) * r, 0, a), M, M.fabricTurquoise, M.oak);
+      chair(F.sub(-Math.sin(a) * r, Math.cos(a) * r, 0, a), M, M.fabricTurquoise, M.black);
     } }
+  { // split air-conditioner high on the west wall, above the dining corner
+    const F = at(0.2, 3.5, 2.4, E);
+    F.rbox(M.white, -0.46, 0.46, -0.21, 0, 0, 0.3, 0.05);
+    F.box(M.ironGrey, -0.4, 0.4, -0.2, -0.05, 0.3, 0.303);           // intake grille on top
+    F.box(M.ironGrey, -0.41, 0.41, -0.2, -0.09, -0.004, 0.004);      // outlet slot underneath
+    F.rbox(M.white, -0.42, 0.42, -0.225, -0.2, 0.015, 0.075, 0.01);   // louvre flap
+    F.box(M.steel, 0.3, 0.38, -0.213, -0.209, 0.2, 0.215);
+    B.box(0.2, 0.235, 3.02, 3.07, 2.7, 2.85, M.white);                // pipe trunking up to the ceiling
+  }
   frameArt(M.art3, 0.205, 3.4, 1.55, 0.5, 0.7, 1, 0, M.woodLight);
 
   // ---- entrance hall
@@ -310,17 +319,17 @@ export function buildFurniture(B, M) {
   rod(-0.76, 7.1, -0.76, 9.1, L1 + 2.45); curtain(-0.76, 7.12, -0.76, 7.38, L1 + 0.6, L1 + 2.45, M.curtain); curtain(-0.76, 8.87, -0.76, 9.08, L1 + 0.6, L1 + 2.45, M.curtain);
 
   // ---- mamad (protected room): a bedroom
-  bed(at(5.09, 8.49, L1, N), M, 1.2, 2.0, M.fabricTeal, M.wood);            // a wide single in the south-east corner, head to the south
-  cabinet(at(5.09, 6.81, L1, S), M, 1.2, 0.6, 0, 2.3, M.white, 2, M.steel);  // wardrobe on the north wall, at the foot of the bed
-  { const F = at(2.79, 8.45, L1, W);                                          // desk on the west wall, facing the bed
+  bed(at(4.69, 8.89, L1, W), M, 1.2, 2.0, M.fabricTeal, M.wood);            // a bed-and-a-half (1.2 m) in the south-east corner, along the south wall, head to the east
+  cabinet(at(2.81, 8.45, L1, E), M, 1.2, 0.6, 0, 2.3, M.white, 2, M.steel);  // wardrobe on the west wall
+  { const F = at(5.09, 6.79, L1, N);                                          // desk on the north wall
     F.box(M.wood, -0.6, 0.6, -0.28, 0.28, 0.72, 0.75); for (const x of [-0.56, 0.56]) F.box(M.iron, x - 0.015, x + 0.015, -0.25, 0.25, 0, 0.72);
     F.box(M.alu, -0.2, 0.2, -0.16, 0.08, 0.75, 0.765); F.box(M.screenOn, -0.2, 0.2, -0.19, -0.18, 0.78, 1.02); F.box(M.alu, -0.205, 0.205, -0.2, -0.19, 0.765, 1.025);
     books(F, M, 0.25, 0.55, -0.14, 0.75, 0.16, 6); tableLamp(F.sub(-0.45, -0.1, 0.75), M); F.collide(-0.6, 0.6, -0.28, 0.28, 0, 0.75); }
-  chair(at(3.32, 8.45, L1, W), M, M.fabricDark, M.iron);
-  cubes(at(3.5, 9.3, L1, N), 2, 4, M.woodLight, 3);                           // storage cubes on the south wall, beside the desk
-  B.rug(M.rug1, 3.3, 4.4, 7.5, 9.1, L1 + 0.012);
+  chair(at(5.09, 7.32, L1, N), M, M.fabricDark, M.iron);
+  cubes(at(4.04, 6.7, L1, S), 2, 4, M.woodLight, 3);                          // storage cubes on the north wall, beside the desk
+  B.rug(M.rug1, 3.35, 4.75, 7.2, 8.15, L1 + 0.012);
   B.box(5.6, 5.7, 7.2, 7.5, L1 + 1.9, L1 + 2.3, M.aluWhite);   // filtration unit
-  frameArt(M.art1, 5.09, 9.495, L1 + 1.6, 0.9, 0.6, 0, -1, M.black);
+  frameArt(M.art1, 4.5, 9.495, L1 + 1.6, 0.9, 0.6, 0, -1, M.black);
 
   // =========================================================== ATTIC
   // ---- north-west room: bathroom with the laundry corner
