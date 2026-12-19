@@ -386,9 +386,9 @@ if (!new URLSearchParams(location.search).has('noao')) {
     composer = new EffectComposer(renderer, rt);
     composer.addPass(new RenderPass(scene, camera));
     gtao = new GTAOPass(scene, camera, 4, 4);
-    gtao.updateGtaoMaterial({ radius: 0.55, distanceExponent: 1.3, thickness: 1.2, scale: 1.25, samples: isTouch ? 8 : 16, distanceFallOff: 1, screenSpaceRadius: false });
-    gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, radiusExponent: 1.5, rings: 2, samples: 16 });
-    gtao.blendIntensity = 1;
+    gtao.updateGtaoMaterial({ radius: 0.5, distanceExponent: 1.3, thickness: 1.2, scale: 1.1, samples: isTouch ? 8 : 16, distanceFallOff: 1, screenSpaceRadius: false });
+    gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 8, radiusExponent: 1.5, rings: 2, samples: 16 });
+    gtao.blendIntensity = 0.85;   // a little softer and smoother: the occlusion noise crawls less while the camera moves
     // see-through and far things must not occlude
     const over = gtao._overrideVisibility.bind(gtao);
     gtao._overrideVisibility = function () {
@@ -453,17 +453,25 @@ function tick() {
     o.a += (target - o.a) * Math.min(1, dt * (near ? 5 : 3));
     o.g.rotation.y = -(d.a0 + d.swing * o.a * (d.max ?? 1.75));
   }
-  // nearest lamps get the real lights
-  if (frame % 6 === 1) {
-    const t = TOD[tod];
+  // The nearest lamps get the real lights. A light stays on its lamp for as long as that lamp is among the nearest,
+  // and every lamp is weighted down to nothing as it comes level with the first lamp left without a light - so a light
+  // only ever changes lamp while it is dark, and nothing blinks as the order of the lamps shuffles on the move.
+  {
+    const t = TOD[tod], N = lampPool.length;
     const list = B.lamps.map((l) => ({ l, d: Math.hypot(l.x - player.x, l.y - player.y) + Math.abs(l.z - 1.6 - player.feet - 1) * 2.2 })).sort((a, b) => a.d - b.d);
-    lampPool.forEach((pl, i) => {
-      const e = list[i];
-      if (!e || e.d > 13) { pl.userData.target = 0; return; }
-      const same = pl.userData.lamp === e.l;
-      if (!same) { pl.userData.lamp = e.l; pl.position.copy(P(e.l.x, e.l.y, e.l.z - (e.l.kind === 'spot' || e.l.kind === 'flush' || e.l.kind === 'ring' ? 0.25 : 0.75))); pl.intensity = 0; }
-      pl.userData.target = 5.5 * e.l.power * t.lamp * Math.max(0, Math.min(1, (13 - e.d) / 5));
-    });
+    const cut = list.length > N ? list[N].d : 1e9;
+    const top = list.slice(0, N).filter((e) => e.d <= 13);
+    const free = [];
+    for (const pl of lampPool) { const e = top.find((q) => q.l === pl.userData.lamp); if (e) e.pl = pl; else free.push(pl); }
+    free.sort((a, b) => b.intensity - a.intensity);   // re-use the darkest first
+    for (const e of top) if (!e.pl) {
+      const pl = free.pop(); e.pl = pl; pl.userData.lamp = e.l; pl.intensity = 0;
+      pl.position.copy(P(e.l.x, e.l.y, e.l.z - (e.l.kind === 'spot' || e.l.kind === 'flush' || e.l.kind === 'ring' ? 0.25 : 0.75)));
+    }
+    for (const pl of free) pl.userData.target = 0;
+    for (const e of top) e.pl.userData.target = 5.5 * e.l.power * t.lamp * Math.max(0, Math.min(1, (13 - e.d) / 5)) * Math.max(0, Math.min(1, (cut - e.d) / 1.5));
+  }
+  if (frame % 6 === 1) {
     $('room').textContent = drone ? 'רחפן' : whereAmI();
     $('floor').textContent = drone ? `גובה ${Math.max(0, drone.z + 0.65).toFixed(1)} מ'` : floorName();
     if (!$('mapwrap').classList.contains('hidden')) drawMap();

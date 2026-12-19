@@ -519,7 +519,7 @@ export function makeMaterials(renderer) {
   M.concrete = std({ map: T(noiseTex(256, 9, 0xa8a59f, 0.2, 0.08)), roughness: 0.95 }, { uvScale: 2 });
 
   let t = tilesCanvas(1024, 2, 0xe6ddcc, '#c2b8a6', 21, 0.035);   // large polished cream porcelain
-  M.floorTile = std({ map: T(t.col), bumpMap: T(t.bump, false), bumpScale: 0.2, roughness: 0.2, metalness: 0.0 }, { uvScale: 1.6 });
+  M.floorTile = std({ map: T(t.col), bumpMap: T(t.bump, false), bumpScale: 0.1, roughness: 0.3, metalness: 0.0 }, { uvScale: 1.6 });   // polished, but not so glossy that highlights sparkle on the move
   M.stairStone = std({ map: T(noiseTex(256, 85, 0xa58f73, 0.16, 0.04, [3, 6, 12, 24])), roughness: 0.3 }, { uvScale: 1.3 });   // polished beige stone treads
   t = tilesCanvas(512, 4, 0x9fb3b8, '#e8ecec', 22, 0.12);
   M.bathTile = std({ map: T(t.col), bumpMap: T(t.bump, false), bumpScale: 0.3, roughness: 0.25 }, { uvScale: 0.8 });
