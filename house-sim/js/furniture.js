@@ -236,19 +236,19 @@ export function buildFurniture(B, M) {
   B.box(2.25, 2.6, 0.92, 1.2, L1 + 0.9, L1 + 1.0, M.fabricWhite);
 
   // ---- hall (first-floor lobby): a reading corner
-  armchair(at(0.48, 5.6, L1, E), M, M.fabricGreen);
   plant(at(1.1, 6.05, L1), M, 1.1, 'snake');
-  { // light-brown cube shelving ("kaveret", 2 x 4) with books on the north wall
-    const F = at(0.62, 4.6, L1, S), w = 0.77, h = 1.47, d = 0.39, t = 0.036, c = (w - 3 * t + 0.02) / 2, m = M.woodLight;
+  { // light-brown cube shelving ("kaveret", 4 x 4) with books on the north wall
+    const N4 = 4, t = 0.036, c = 0.335, dv = 0.016, w = 2 * t + N4 * c + (N4 - 1) * dv, h = w, d = 0.39, m = M.woodLight;
+    const F = at(1.0, 4.6, L1, S);
     F.box(m, -w / 2, -w / 2 + t, -d / 2, d / 2, 0, h); F.box(m, w / 2 - t, w / 2, -d / 2, d / 2, 0, h);
-    F.box(m, -w / 2, w / 2, -d / 2, d / 2, 0, t); F.box(m, -w / 2, w / 2, -d / 2, d / 2, h - t, h);
-    F.box(m, -0.008, 0.008, -d / 2, d / 2, t, h - t);
-    const row = (h - 2 * t) / 4;
-    for (let i = 1; i < 4; i++) F.box(m, -w / 2 + t, w / 2 - t, -d / 2, d / 2, t + i * row - 0.008, t + i * row + 0.008);
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) {
-      const x0 = j ? 0.014 : -w / 2 + t + 0.006, x1 = j ? w / 2 - t - 0.006 : -0.014, z = t + i * row + (i ? 0.008 : 0), k = i * 2 + j;
-      if (k === 1) { F.box(M.fabricBeige, x0 + 0.02, x1 - 0.02, -d / 2 + 0.02, d / 2 - 0.03, z, z + row - 0.06); F.box(M.woodDark, (x0 + x1) / 2 - 0.05, (x0 + x1) / 2 + 0.05, -d / 2 + 0.012, -d / 2 + 0.02, z + row - 0.14, z + row - 0.12); }
-      else if (k === 6) plant(F.sub((x0 + x1) / 2, 0, z), M, 0.26, 'small');
+    F.box(m, -w / 2 + t, w / 2 - t, -d / 2, d / 2, 0, t); F.box(m, -w / 2 + t, w / 2 - t, -d / 2, d / 2, h - t, h);
+    for (let i = 1; i < N4; i++) { const p = t + i * (c + dv) - dv;
+      F.box(m, -w / 2 + p, -w / 2 + p + dv, -d / 2, d / 2, t, h - t); F.box(m, -w / 2 + t, w / 2 - t, -d / 2 + 0.001, d / 2 - 0.001, p, p + dv); }
+    for (let i = 0; i < N4; i++) for (let j = 0; j < N4; j++) {
+      const x0 = -w / 2 + t + j * (c + dv) + 0.006, x1 = x0 + c - 0.012, z = t + i * (c + dv), k = i * N4 + j;
+      if (k === 1 || k === 14) { F.box(k === 1 ? M.fabricBeige : M.fabricGrey, x0 + 0.01, x1 - 0.01, -d / 2 + 0.02, d / 2 - 0.03, z, z + c - 0.05); F.box(M.woodDark, (x0 + x1) / 2 - 0.05, (x0 + x1) / 2 + 0.05, -d / 2 + 0.012, -d / 2 + 0.02, z + c - 0.13, z + c - 0.11); }
+      else if (k === 7 || k === 12) plant(F.sub((x0 + x1) / 2, 0, z), M, 0.26, 'small');
+      else if (k === 10) { for (let b = 0; b < 4; b++) F.box(M.books[(b * 3 + 1) % M.books.length], x0 + 0.03, x1 - 0.05, -0.1, 0.09, z + b * 0.035, z + b * 0.035 + 0.032); }
       else books(F, M, x0, x1 - ((k * 7) % 3) * 0.05, 0.03, z, 0.2, 3 + k * 4);
     }
     F.collide(-w / 2, w / 2, -d / 2, d / 2, 0, h); }
