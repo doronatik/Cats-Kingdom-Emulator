@@ -518,8 +518,9 @@ export function makeMaterials(renderer) {
   M.ceiling = std({ color: 0xf3f1ec, roughness: 0.97 });
   M.concrete = std({ map: T(noiseTex(256, 9, 0xa8a59f, 0.2, 0.08)), roughness: 0.95 }, { uvScale: 2 });
 
-  let t = tilesCanvas(1024, 2, 0xe2ddd3, '#b9b3a8', 21, 0.03);
-  M.floorTile = std({ map: T(t.col), bumpMap: T(t.bump, false), bumpScale: 0.25, roughness: 0.32, metalness: 0.0 }, { uvScale: 1.6 });
+  let t = tilesCanvas(1024, 2, 0xe6ddcc, '#c2b8a6', 21, 0.035);   // large polished cream porcelain
+  M.floorTile = std({ map: T(t.col), bumpMap: T(t.bump, false), bumpScale: 0.2, roughness: 0.2, metalness: 0.0 }, { uvScale: 1.6 });
+  M.stairStone = std({ map: T(noiseTex(256, 85, 0xa58f73, 0.16, 0.04, [3, 6, 12, 24])), roughness: 0.3 }, { uvScale: 1.3 });   // polished beige stone treads
   t = tilesCanvas(512, 4, 0x9fb3b8, '#e8ecec', 22, 0.12);
   M.bathTile = std({ map: T(t.col), bumpMap: T(t.bump, false), bumpScale: 0.3, roughness: 0.25 }, { uvScale: 0.8 });
   t = tilesCanvas(512, 4, 0xf2f1ec, '#c9c9c4', 23, 0.03);
@@ -551,6 +552,16 @@ export function makeMaterials(renderer) {
   M.fWoodDark = ven(0x5e3d24, 132, 0.45, 0.3); M.fWoodDarkV = upright(M.fWoodDark);
   M.fWoodLight = ven(0xd9bd96, 133, 0.5, 0.16); M.fWoodLightV = upright(M.fWoodLight);
   M.fOak = ven(0xc9a36c, 134, 0.45, 0.2); M.fOakV = upright(M.fOak);
+  M.brickTile = std({ map: T(canvas(256, (ctx) => {
+    const r = rng(86); ctx.fillStyle = '#efe8da'; ctx.fillRect(0, 0, 256, 256);
+    for (let j = 0; j < 4; j++) for (let i = -1; i < 2; i++) {
+      const x = i * 128 + (j % 2) * 64, y = j * 64, k = 0.9 + r() * 0.2;
+      ctx.fillStyle = `rgb(${(214 * k) | 0},${(194 * k) | 0},${(164 * k) | 0})`;
+      for (const xx of [x, x + 256]) { ctx.beginPath(); ctx.roundRect(xx + 3, y + 3, 122, 58, 5); ctx.fill(); }
+      for (let q = 0; q < 26; q++) { ctx.fillStyle = `rgba(${r() < 0.5 ? '90,70,50' : '240,225,200'},${0.05 + r() * 0.08})`; ctx.fillRect(x + 4 + r() * 118, y + 4 + r() * 54, 2 + r() * 7, 1 + r() * 3); }
+    }
+  })), roughness: 0.75 }, { uvScale: 0.26 });
+  M.frostPane = std({ color: 0xd6d2be, roughness: 0.22 });
   M.laminate = std({ color: 0xf4f3ef, roughness: 0.38 });          // white furniture board
   M.shadow = std({ color: 0x1b1a19, roughness: 1 });               // reveals and shadow gaps between doors
   M.ceramic = std({ color: 0xf2efe8, roughness: 0.22 });

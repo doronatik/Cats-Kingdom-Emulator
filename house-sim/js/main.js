@@ -461,7 +461,7 @@ function tick() {
       const e = list[i];
       if (!e || e.d > 13) { pl.userData.target = 0; return; }
       const same = pl.userData.lamp === e.l;
-      if (!same) { pl.userData.lamp = e.l; pl.position.copy(P(e.l.x, e.l.y, e.l.z - (e.l.kind === 'spot' || e.l.kind === 'flush' ? 0.25 : 0.75))); pl.intensity = 0; }
+      if (!same) { pl.userData.lamp = e.l; pl.position.copy(P(e.l.x, e.l.y, e.l.z - (e.l.kind === 'spot' || e.l.kind === 'flush' || e.l.kind === 'ring' ? 0.25 : 0.75))); pl.intensity = 0; }
       pl.userData.target = 5.5 * e.l.power * t.lamp * Math.max(0, Math.min(1, (13 - e.d) / 5));
     });
     $('room').textContent = drone ? 'רחפן' : whereAmI();

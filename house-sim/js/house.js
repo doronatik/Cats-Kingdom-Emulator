@@ -163,7 +163,7 @@ function flight(B, M, x0, dir, y0, y1, zStart, n, r, tread, solid) {
     const xa = x0 + dir * (i - 1) * tread, xb = x0 + dir * i * tread;
     const h = zStart + i * r;
     const xn = xa - dir * 0.025; // nosing
-    B.box(Math.min(xn, xb), Math.max(xn, xb), y0, y1, h, h + 0.035, M.wood);
+    B.box(Math.min(xn, xb), Math.max(xn, xb), y0, y1, h, h + 0.035, M.stairStone);   // polished stone tread on a white riser
     B.floor(Math.min(xa, xb), Math.max(xa, xb), y0 - 0.05, y1 + 0.05, h + 0.035);
   }
 }
@@ -225,7 +225,7 @@ export function buildHouse(B, M) {
   // first flight (north half, rising east) and landing 1: hollow below, that is the pantry
   flight(B, M, xStartL, 1, 4.5, 5.4, 0, 9, r1, TR);
   B.box(XL, 6.0, 4.5, 6.3, hLand1 - 0.2, hLand1, M.paint, { top: false });
-  B.box(XL - 0.025, 6.0, 4.5, 6.3, hLand1, hLand1 + 0.035, M.wood);
+  B.box(XL - 0.025, 6.0, 4.5, 6.3, hLand1, hLand1 + 0.035, M.stairStone);
   B.floor(XL, 6.05, 4.45, 6.35, hLand1 + 0.035);
   // return flight (south half, rising west)
   flight(B, M, XL, -1, 5.5, 6.3, hLand1, 8, r1, TR);
@@ -264,8 +264,10 @@ export function buildHouse(B, M) {
     B.collide(4.86, 4.9, 4.5, SP - 0.05, 0, 1.0, true); // thin and low, so it never meets a walker on the treads above
   }
   // living-room side: a solid full-height wall, so the living room cannot be seen from the flight
-  B.panel([xStartL, 4.45], [6.0, 4.45], 0.1, [[0, 0], [6.0 - xStartL, 0], [6.0 - xStartL, g1], [0, g1]], { plus: int, minus: int, edge: int });
-  B.collide(xStartL, 6.0, 4.4, 4.5, 0, g1, true);
+  // (it starts two treads in: the first two steps stand open to the living room)
+  const xLW = xStartL + 2 * TR;
+  B.panel([xLW, 4.45], [6.0, 4.45], 0.1, [[0, 0], [6.0 - xLW, 0], [6.0 - xLW, g1], [0, g1]], { plus: int, minus: int, edge: int });
+  B.collide(xLW, 6.0, 4.4, 4.5, 0, g1, true);
   // spine between the flights: a solid wall up to the string of the flight that climbs from the
   // first-floor lobby; that flight and the return flight above it only have a railing, so the
   // stair well is open on the first floor. At the attic the landing keeps a solid guard.
@@ -313,7 +315,7 @@ export function buildHouse(B, M) {
     for (let i = 0; i < 4; i++) {
       const k = 6 + i, tri = [C, cs[i], cs[i + 1]];
       B.prism(tri, hU(6) - 0.2, hU(k), { bottom: M.paint, side: M.paint });
-      B.prism(tri, hU(k), hU(k) + 0.035, { top: M.wood, side: M.wood });
+      B.prism(tri, hU(k), hU(k) + 0.035, { top: M.stairStone, side: M.stairStone });
     }
     // walking surface: 0.1 m cells, each at the height of the wedge its centre lies on
     const sector = (x, y) => { const dx = x - XL, dy = y - SP; return dy < 0 ? (-dy * 0.8 > dx * (SP - 4.5) ? 0 : 1) : (dy * 0.8 > dx * (6.3 - SP) ? 3 : 2); };
@@ -696,7 +698,7 @@ export function buildHouse(B, M) {
   ].map(([floor, name, ...at]) => ({ floor, name, at }));
 
   const lamp = (x, y, z, power = 1, kind = 'spot', slope = 0) => B.lamps.push({ x, y, z, power, kind, slope });
-  lamp(4.4, 2.2, g1, 1.1, 'flush'); lamp(1.4, 3.0, g1, 0.9, 'flush'); lamp(1.7, 5.4, g1, 0.8); lamp(3.6, 7.9, g1, 1.1, 'flush'); lamp(0.65, 8.7, g1, 0.5);
+  lamp(4.4, 2.2, g1, 1.1, 'flush'); lamp(1.4, 3.0, g1, 0.9, 'flush'); lamp(1.7, 5.4, g1, 0.8, 'ring'); lamp(3.6, 7.9, g1, 1.1, 'flush'); lamp(0.65, 8.7, g1, 0.5);
   lamp(4.5, 2.2, f1, 1.0, 'pendant'); lamp(1.5, 3.3, f1, 0.7); lamp(1.9, 1.1, f1, 0.5); lamp(1.3, 5.3, f1, 0.8); lamp(0.75, 7.9, f1, 0.9, 'flush'); lamp(4.1, 8.0, f1, 0.9);
   lamp(4.6, 5.35, f1, 0.6);
   // attic bedrooms: ceiling-mounted fittings on the sloping ceiling, between two rafters

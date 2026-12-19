@@ -48,6 +48,63 @@ export function foliage(B, mat, c, rad, o = {}) {
   B.raw(mat, pos, nor, uv);
 }
 
+// ---- soft shapes
+function cushionGeo(w, d, h, o = {}) {
+  const n = o.n || 12, p = o.p ?? 2.5, pinch = o.pinch ?? 0.04, crown = o.crown ?? 0, N = n + 1;
+  const pos = [], idx = [];
+  const e = (s) => Math.sin((s * Math.PI) / 2);
+  for (const side of [1, -1]) for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+    const u = e(-1 + (2 * i) / n), v = e(-1 + (2 * j) / n);
+    const t = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), p)), 1 / p) * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(v), p)), 1 / p);
+    let y = side * (h / 2) * t;
+    if (side > 0) y += crown * (1 - u * u) * (1 - v * v);
+    pos.push((w / 2) * u * (1 - pinch * (1 - v * v)), y, (d / 2) * v * (1 - pinch * (1 - u * u)));
+  }
+  const top = (i, j) => j * N + i, bot = (i, j) => (i === 0 || j === 0 || i === n || j === n ? top(i, j) : N * N + j * N + i);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    idx.push(top(i, j), top(i, j + 1), top(i + 1, j), top(i, j + 1), top(i + 1, j + 1), top(i + 1, j));
+    idx.push(bot(i, j), bot(i + 1, j), bot(i, j + 1), bot(i, j + 1), bot(i + 1, j), bot(i + 1, j + 1));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
+function drapeGeo(w, len, drop, o = {}) {
+  const r = Math.min(o.r ?? 0.05, drop * 0.9), amp = o.amp ?? 0.01, foot = o.foot ?? false, nx = o.nx || 30, nz = o.nz || 30;
+  const R = rngOf(o.seed || 1, w, len);
+  const waves = []; for (let i = 0; i < 7; i++) waves.push([(R() - 0.5) * 16, (R() - 0.5) * 16, R() * 6.28, 0.4 + R()]);
+  const wr = (x, z) => { let s = 0; for (const [kx, kz, ph, a] of waves) s += a * Math.sin(kx * x + kz * z + ph); return s / 5; };
+  const q = (Math.PI * r) / 2;
+  const bend = (s, half) => {            // distance along the cloth from the centre line -> [position, fall, how far down the hang 0..1]
+    const a = Math.abs(s) - (half - r), sg = Math.sign(s);
+    if (a <= 0) return [s, 0, 0];
+    if (a < q) return [sg * (half - r + r * Math.sin(a / r)), -r * (1 - Math.cos(a / r)), (0.25 * a) / q];
+    return [sg * half, -r - (a - q), 0.25 + 0.75 * Math.min(1, (a - q) / Math.max(1e-3, drop - r))];
+  };
+  const S = w / 2 - r + q + drop - r, T0 = foot ? -(len / 2 - r + q + drop - r) : -len / 2;
+  const pos = [], idx = [], N = nx + 1;
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+    const s = -S + (2 * S * i) / nx, t = T0 + ((len / 2 - T0) * j) / nz;
+    let [x, dy1, h1] = bend(s, w / 2), z = t, dy2 = 0, h2 = 0;
+    if (foot && t < 0) [z, dy2, h2] = bend(t, len / 2);
+    const hang = Math.max(h1, h2);
+    let y = Math.max(-drop, dy1 + dy2) + amp * wr(x, z) * (1 - hang);
+    x += Math.sign(s) * 0.011 * Math.sin(z * 17 + 1.3) * h1 + 0.006 * Math.sin(y * 40) * h2;
+    z -= 0.011 * Math.sin(x * 17 + 0.4) * h2;
+    pos.push(x, y, z);
+  }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    const a = j * N + i, b = (j + 1) * N + i, c = j * N + i + 1, d = (j + 1) * N + i + 1;
+    idx.push(a, b, c, b, d, c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+
 // Local frame: build an object in its own coordinates (x right, y "depth", z up), place with yaw.
 export function frame(B, ox, oy, oz = 0, yaw = 0) {
   const c = Math.cos(yaw), s = Math.sin(yaw);
@@ -74,12 +131,48 @@ export function frame(B, ox, oy, oz = 0, yaw = 0) {
       const [cx, cy] = tp((x0 + x1) / 2, (y0 + y1) / 2);
       B.obox(cx, cy, Math.abs(x1 - x0), Math.abs(y1 - y0), oz + z0, oz + z1, yaw, mat);
     },
-    rbox(mat, x0, x1, y0, y1, z0, z1, r = 0.04) {
+    rbox(mat, x0, x1, y0, y1, z0, z1, r = 0.04, seg = 3) {
       const w = Math.abs(x1 - x0), d = Math.abs(y1 - y0), h = Math.abs(z1 - z0);
-      const g = new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, d / 2.01, h / 2.01));
+      const g = new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2.01, d / 2.01, h / 2.01));
       const [cx, cy] = tp((x0 + x1) / 2, (y0 + y1) / 2);
       B.put(mat, g, cx, cy, oz + (z0 + z1) / 2, yaw, 1, 1, 1, true);
       g.dispose();
+    },
+    // solid of revolution; prof = [[radius, height], ...] from the bottom up
+    lathe(mat, prof, x = 0, y = 0, z = 0, seg = 24) {
+      const g = new THREE.LatheGeometry(prof.map(([r, h]) => new THREE.Vector2(Math.max(r, 1e-4), h)), seg);
+      F.geo(mat, g, x, y, z, 0, 1, 1, 1, true); g.dispose();
+    },
+    // round rod through local points [x, y, z]; bends are smoothed
+    tube(mat, pts, r = 0.01, seg = 8, straight = false) {
+      const v = pts.map((p) => new THREE.Vector3(p[0], p[2], p[1]));
+      const c = straight || v.length < 3 ? new THREE.CatmullRomCurve3(v, false, 'catmullrom', 0) : new THREE.CatmullRomCurve3(v, false, 'catmullrom', 0.5);
+      const g = new THREE.TubeGeometry(c, Math.max(2, (v.length - 1) * (straight ? 1 : 6)), r, seg, false);
+      F.geo(mat, g, 0, 0, 0, 0, 1, 1, 1, true); g.dispose();
+    },
+    // plan outline [[x, y], ...] (local) extruded from z0 to z1 with softened edges; o.lean tilts it back about its base
+    extrude(mat, pts, z0, z1, o = {}) {
+      const b = Math.min(o.bevel ?? 0.008, (z1 - z0) / 2.2);
+      const sh = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, -y)));
+      const g = new THREE.ExtrudeGeometry(sh, { depth: z1 - z0 - 2 * b, bevelEnabled: b > 0, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: o.bevelSeg ?? 2, curveSegments: 4 });
+      g.translate(0, 0, b); g.rotateX(-Math.PI / 2);
+      if (o.lean) g.rotateX(o.lean);
+      F.geo(mat, g, o.x || 0, o.y || 0, z0, o.yaw || 0, 1, 1, 1, true); g.dispose();
+    },
+    // upholstery: a w x d pad, h thick, centred on (x, y, z). o.p = how square the edges are (2.2 pillow .. 6 seat pad),
+    // o.pinch draws the seams in between the corners, o.crown domes the top, o.lean stands it up leaning back (towards +y),
+    // o.tilt just tips it, o.roll and o.yaw turn it.
+    cushion(mat, x, y, z, w, d, h, o = {}) {
+      const g = cushionGeo(w, d, h, o);
+      if (o.lean !== undefined) g.rotateX(-(Math.PI / 2 - o.lean)); else if (o.tilt) g.rotateX(o.tilt);
+      if (o.roll) g.rotateZ(o.roll);
+      if (o.yaw) g.rotateY(-o.yaw);
+      F.geo(mat, g, x, y, z, 0, 1, 1, 1, true); g.dispose();
+    },
+    // cloth laid over a w x len top whose surface is at height z: hangs `drop` over both long sides (and the -y end if o.foot)
+    drape(mat, x, y, z, w, len, drop, o = {}) {
+      const g = drapeGeo(w, len, drop, o);
+      F.geo(mat, g, x, y, z, o.yaw || 0, 1, 1, 1, true); g.dispose();
     },
     cyl(mat, x, y, z0, z1, r, seg = 14, rTop) {
       const [cx, cy] = tp(x, y);
@@ -128,54 +221,71 @@ export function frame(B, ox, oy, oz = 0, yaw = 0) {
 }
 
 // ---- reusable pieces. Convention: object origin on the floor, "front" faces local -y.
+export const isMetal = (m) => m.metalness > 0.3 || (m.color && m.color.r + m.color.g + m.color.b < 0.25 && !m.map);
+// the upright-grain twin of a furniture timber, for tall side panels and legs
+const upright = (M, m) => (m === M.fOak ? M.fOakV : m === M.fWoodLight ? M.fWoodLightV : m === M.fWoodDark ? M.fWoodDarkV : m === M.fWood ? M.fWoodV : m);
+
+// Upholstered side chair: padded seat, curved raked back, splayed tapered legs (slim rods if the legs are metal).
 export function chair(F, M, seat = M.fabricGrey, legs = M.woodLight) {
-  for (const [x, y] of [[-0.19, -0.19], [0.19, -0.19], [-0.19, 0.19], [0.19, 0.19]]) F.cyl(legs, x, y, 0, 0.44, 0.018, 8);
-  F.rbox(seat, -0.22, 0.22, -0.22, 0.22, 0.43, 0.5, 0.03);
-  F.rbox(seat, -0.22, 0.22, 0.17, 0.23, 0.5, 0.9, 0.03);
+  const metal = isMetal(legs), r = metal ? 0.011 : 0.019, lm = upright(M, legs);
+  for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) F.limb(lm, [sx * 0.205, sy * 0.2, 0], [sx * 0.165, sy * 0.16, 0.435], r * 0.72, r, 8);
+  if (metal) { for (const y of [-0.16, 0.16]) F.box(legs, -0.165, 0.165, y - 0.009, y + 0.009, 0.415, 0.433); for (const x of [-0.165, 0.165]) F.box(legs, x - 0.009, x + 0.009, -0.16, 0.16, 0.415, 0.433); }
+  else { for (const y of [-0.17, 0.17]) F.box(legs, -0.16, 0.16, y - 0.011, y + 0.011, 0.375, 0.43); for (const x of [-0.17, 0.17]) F.box(legs, x - 0.011, x + 0.011, -0.16, 0.16, 0.375, 0.43); }
+  F.box(metal ? legs : M.shadow, -0.2, 0.2, -0.2, 0.19, 0.43, 0.442);
+  F.cushion(seat, 0, -0.005, 0.478, 0.45, 0.44, 0.075, { p: 5, pinch: 0.02, crown: 0.01 });
+  // back: an arc of padded shell, leaning 9 degrees
+  const R = 0.62, hw = 0.21, t = 0.045, am = Math.asin(hw / R), pts = [];
+  for (let i = 0; i <= 8; i++) { const a = -am + (2 * am * i) / 8; pts.push([R * Math.sin(a), R * Math.cos(a) - R]); }
+  for (let i = 8; i >= 0; i--) { const a = -am + (2 * am * i) / 8; pts.push([(R - t) * Math.sin(a), (R - t) * Math.cos(a) - R]); }
+  F.extrude(seat, pts, 0.455, 0.93, { bevel: 0.016, bevelSeg: 3, lean: 0.15, y: 0.2 });
   F.collide(-0.22, 0.22, -0.22, 0.23, 0, 0.9);
 }
 
 export function stool(F, M) {
-  F.cyl(M.steel, 0, 0, 0, 0.02, 0.2, 16);
-  F.cyl(M.steel, 0, 0, 0.02, 0.68, 0.02, 8);
-  F.cyl(M.leather, 0, 0, 0.68, 0.74, 0.17, 18);
+  F.lathe(M.steel, [[0.2, 0], [0.2, 0.012], [0.05, 0.03], [0.022, 0.06], [0.02, 0.66], [0.06, 0.68]], 0, 0, 0, 20);
+  F.cushion(M.leather, 0, 0, 0.715, 0.36, 0.36, 0.07, { p: 3, pinch: 0 });
   F.collide(-0.17, 0.17, -0.17, 0.17, 0, 0.74);
 }
 
 export function table(F, M, w, d, h = 0.75, top = M.wood, legs = M.woodDark) {
-  F.rbox(top, -w / 2, w / 2, -d / 2, d / 2, h - 0.04, h, 0.012);
-  const ix = w / 2 - 0.07, iy = d / 2 - 0.07;
-  for (const [x, y] of [[-ix, -iy], [ix, -iy], [-ix, iy], [ix, iy]]) F.box(legs, x - 0.025, x + 0.025, y - 0.025, y + 0.025, 0, h - 0.04);
+  F.rbox(top, -w / 2, w / 2, -d / 2, d / 2, h - 0.035, h, 0.008, 2);
+  const ix = w / 2 - 0.06, iy = d / 2 - 0.06, lm = upright(M, legs);
+  for (const [x, y] of [[-ix, -iy], [ix, -iy], [-ix, iy], [ix, iy]]) F.limb(lm, [x * 1.03, y * 1.03, 0], [x, y, h - 0.035], 0.016, 0.024, 8);
+  for (const y of [-iy, iy]) F.box(legs, -ix, ix, y - 0.01, y + 0.01, h - 0.1, h - 0.035);
+  for (const x of [-ix, ix]) F.box(legs, x - 0.01, x + 0.01, -iy, iy, h - 0.1, h - 0.035);
   F.collide(-w / 2, w / 2, -d / 2, d / 2, 0, h);
 }
 
+// Sofa: plinth on turned feet, rolled arms, loose seat and back cushions, scatter cushions and a knitted throw.
 export function sofa(F, M, w, fab = M.fabricGrey, cushions = [M.fabricMustard, M.fabricBlue]) {
-  const d = 0.92;
-  F.rbox(fab, -w / 2, w / 2, -d / 2, d / 2, 0.1, 0.4, 0.06);
-  F.rbox(fab, -w / 2, w / 2, d / 2 - 0.22, d / 2, 0.3, 0.82, 0.08);
-  F.rbox(fab, -w / 2, -w / 2 + 0.2, -d / 2, d / 2, 0.3, 0.62, 0.07);
-  F.rbox(fab, w / 2 - 0.2, w / 2, -d / 2, d / 2, 0.3, 0.62, 0.07);
-  const n = Math.max(2, Math.round((w - 0.4) / 0.75));
-  const cw = (w - 0.4) / n;
+  const d = 0.92, aw = 0.2;
+  for (const [x, y] of [[-w / 2 + 0.09, -d / 2 + 0.09], [w / 2 - 0.09, -d / 2 + 0.09], [-w / 2 + 0.09, d / 2 - 0.09], [w / 2 - 0.09, d / 2 - 0.09]]) F.limb(M.woodDark, [x * 1.02, y * 1.04, 0], [x, y, 0.13], 0.014, 0.026, 10);
+  F.rbox(fab, -w / 2 + 0.03, w / 2 - 0.03, -d / 2 + 0.025, d / 2 - 0.02, 0.12, 0.31, 0.04);
+  F.rbox(fab, -w / 2 + 0.02, w / 2 - 0.02, d / 2 - 0.21, d / 2, 0.14, 0.8, 0.095);
+  for (const s of [-1, 1]) F.rbox(fab, s * (w / 2 - aw), s * (w / 2), -d / 2, d / 2 - 0.03, 0.14, 0.61, 0.095);
+  const n = Math.max(2, Math.round((w - 2 * aw) / 0.75)), cw = (w - 2 * aw) / n;
   for (let i = 0; i < n; i++) {
-    const x0 = -w / 2 + 0.2 + i * cw;
-    F.rbox(fab, x0 + 0.01, x0 + cw - 0.01, -d / 2 + 0.02, d / 2 - 0.22, 0.38, 0.5, 0.05);
-    F.rbox(fab, x0 + 0.02, x0 + cw - 0.02, d / 2 - 0.36, d / 2 - 0.2, 0.48, 0.8, 0.07);
+    const xc = -w / 2 + aw + (i + 0.5) * cw;
+    F.cushion(fab, xc, -0.125, 0.385, cw - 0.006, d - 0.25, 0.17, { p: 5, pinch: 0.012, crown: 0.018 });
+    F.cushion(fab, xc, d / 2 - 0.285, 0.665, cw - 0.03, 0.42, 0.19, { p: 3.2, pinch: 0.03, lean: 0.24, crown: 0.012 });
   }
   cushions.forEach((c, i) => {
-    const x = i % 2 === 0 ? -w / 2 + 0.42 : w / 2 - 0.42;
-    F.sub(x, 0.12, 0.66, i % 2 ? -0.25 : 0.25).rbox(c, -0.2, 0.2, -0.07, 0.07, -0.19, 0.19, 0.06);
+    const s = i % 2 ? 1 : -1;
+    F.cushion(c, s * (w / 2 - aw - 0.2), 0.02, 0.655, 0.42, 0.42, 0.14, { p: 2.2, pinch: 0.07, lean: 0.38, yaw: s * 0.5, roll: s * 0.08 });
   });
-  for (const [x, y] of [[-w / 2 + 0.08, -d / 2 + 0.08], [w / 2 - 0.08, -d / 2 + 0.08], [-w / 2 + 0.08, d / 2 - 0.08], [w / 2 - 0.08, d / 2 - 0.08]]) F.cyl(M.woodDark, x, y, 0, 0.1, 0.025, 8);
+  if (w > 2.1) { // a throw folded over the right arm
+    F.drape(M.knit, w / 2 - aw / 2, -0.12, 0.612, aw + 0.012, 0.42, 0.3, { r: 0.085, amp: 0.004, seed: 3, yaw: 0, nx: 26, nz: 10 });
+  }
   F.collide(-w / 2, w / 2, -d / 2, d / 2, 0, 0.8);
 }
 
 export function armchair(F, M, fab = M.fabricGreen) {
-  F.rbox(fab, -0.4, 0.4, -0.4, 0.4, 0.14, 0.42, 0.07);
-  F.rbox(fab, -0.4, 0.4, 0.22, 0.4, 0.3, 0.85, 0.08);
-  F.rbox(fab, -0.4, -0.26, -0.4, 0.4, 0.3, 0.6, 0.06);
-  F.rbox(fab, 0.26, 0.4, -0.4, 0.4, 0.3, 0.6, 0.06);
-  for (const [x, y] of [[-0.33, -0.33], [0.33, -0.33], [-0.33, 0.33], [0.33, 0.33]]) F.cyl(M.woodLight, x, y, 0, 0.14, 0.02, 8);
+  for (const [x, y] of [[-0.33, -0.33], [0.33, -0.33], [-0.33, 0.33], [0.33, 0.33]]) F.limb(M.woodLight, [x * 1.04, y * 1.04, 0], [x, y, 0.15], 0.013, 0.022, 8);
+  F.rbox(fab, -0.38, 0.38, -0.38, 0.38, 0.14, 0.32, 0.04);
+  F.rbox(fab, -0.4, 0.4, 0.22, 0.4, 0.16, 0.85, 0.085);
+  for (const s of [-1, 1]) F.rbox(fab, s * 0.26, s * 0.4, -0.4, 0.38, 0.16, 0.6, 0.065);
+  F.cushion(fab, 0, -0.1, 0.39, 0.51, 0.6, 0.16, { p: 5, pinch: 0.012, crown: 0.016 });
+  F.cushion(fab, 0, 0.16, 0.66, 0.5, 0.42, 0.17, { p: 3.2, lean: 0.22, crown: 0.01 });
   F.collide(-0.4, 0.4, -0.4, 0.4, 0, 0.85);
 }
 
@@ -198,117 +308,175 @@ export function rockingChair(F, M, fab = M.fabricGrey, wood = M.oak) {
   F.collide(-0.33, 0.33, -0.4, 0.46, 0, 0.9);
 }
 
-// bed with its head at local +y
+// bed with its head at local +y: timber frame and headboard, mattress, duvet with a turned-back top, pillows, a throw at the foot
 export function bed(F, M, w, len = 2.0, cover = M.fabricBlue, frameMat = M.woodLight) {
-  F.box(frameMat, -w / 2 - 0.03, w / 2 + 0.03, -len / 2, len / 2 + 0.03, 0.12, 0.3);
-  F.rbox(frameMat, -w / 2 - 0.03, w / 2 + 0.03, len / 2, len / 2 + 0.08, 0.1, 1.05, 0.03);
-  F.rbox(M.fabricWhite, -w / 2, w / 2, -len / 2 + 0.02, len / 2, 0.3, 0.52, 0.07);
-  F.rbox(cover, -w / 2 - 0.02, w / 2 + 0.02, -len / 2, len / 2 - 0.55, 0.36, 0.56, 0.07);
-  const n = w > 1.2 ? 2 : 1;
-  for (let i = 0; i < n; i++) {
-    const x = n === 1 ? 0 : (i ? 0.38 : -0.38) * (w / 1.6);
-    F.rbox(M.fabricWhite, x - 0.3, x + 0.3, len / 2 - 0.45, len / 2 - 0.06, 0.5, 0.64, 0.07);
+  const hw = w / 2, hl = len / 2, mt = 0.5, fv = upright(M, frameMat), dbl = w > 1.3;
+  for (const [x, y] of [[-hw, -hl + 0.04], [hw, -hl + 0.04], [-hw, hl + 0.03], [hw, hl + 0.03]]) F.box(fv, x - 0.03, x + 0.03, y - 0.03, y + 0.03, 0, 0.14);
+  for (const s of [-1, 1]) F.rbox(frameMat, s * hw - 0.02 + (s > 0 ? 0.01 : -0.01), s * hw + 0.02 + (s > 0 ? 0.01 : -0.01), -hl, hl, 0.13, 0.34, 0.008, 1);
+  F.rbox(frameMat, -hw - 0.03, hw + 0.03, -hl, -hl + 0.035, 0.13, 0.36, 0.008, 1);
+  F.box(M.shadow, -hw + 0.01, hw - 0.01, -hl + 0.035, hl, 0.2, 0.26);
+  // headboard: two posts, a framed panel and a cap rail
+  for (const s of [-1, 1]) F.rbox(fv, s * (hw + 0.03) - 0.035, s * (hw + 0.03) + 0.035, hl - 0.012, hl + 0.07, 0, 1.03, 0.008, 1);
+  F.rbox(frameMat, -hw, hw, hl - 0.006, hl + 0.05, 0.2, 1.03, 0.006, 1);
+  F.rbox(frameMat, -hw - 0.075, hw + 0.075, hl - 0.022, hl + 0.08, 1.02, 1.05, 0.01, 1);
+  F.rbox(frameMat, -hw, hw, hl - 0.016, hl + 0.05, 0.6, 0.645, 0.006, 1);
+  // mattress and fitted sheet
+  F.rbox(M.linen, -hw + 0.008, hw - 0.008, -hl + 0.04, hl - 0.004, 0.26, mt, 0.05);
+  // duvet from the foot up to the pillows, hanging over both sides and the foot
+  const dEnd = hl - 0.6, dLen = dEnd + hl - 0.03;
+  F.drape(cover, 0, dEnd - dLen / 2, mt + 0.055, w + 0.075, dLen, 0.21, { foot: true, r: 0.06, amp: 0.014, seed: w * 7 + len, nx: dbl ? 34 : 28, nz: 34 });
+  F.cushion(M.linen, 0, dEnd - 0.07, mt + 0.085, w + 0.06, 0.26, 0.075, { p: 3, pinch: 0.01, n: 10 });   // the sheet turned back over the duvet
+  // pillows
+  const pw = dbl ? Math.min(0.72, hw - 0.05) : Math.min(0.72, w - 0.16);
+  for (const x of dbl ? [-hw / 2 - 0.005, hw / 2 + 0.005] : [0]) {
+    F.cushion(M.linen, x, hl - 0.25, mt + 0.085, pw, 0.44, 0.17, { p: 2.3, pinch: 0.06, tilt: -0.14, yaw: x * 0.08 });
+    if (dbl) F.cushion(cover, x, hl - 0.44, mt + 0.2, pw - 0.08, 0.4, 0.15, { p: 2.3, pinch: 0.06, lean: 0.55 });
   }
-  for (const [x, y] of [[-w / 2, -len / 2 + 0.05], [w / 2, -len / 2 + 0.05], [-w / 2, len / 2], [w / 2, len / 2]]) F.box(frameMat, x - 0.03, x + 0.03, y - 0.03, y + 0.03, 0, 0.12);
-  F.collide(-w / 2 - 0.03, w / 2 + 0.03, -len / 2, len / 2 + 0.08, 0, 0.6);
+  if (!dbl || w < 1.5) F.cushion(M.fabricMustard, dbl ? 0 : 0.08, hl - 0.52, mt + 0.19, 0.36, 0.36, 0.13, { p: 2.2, pinch: 0.07, lean: 0.6, yaw: 0.2 });
+  // knitted throw across the foot
+  F.drape(dbl ? M.knit : M.knitGrey, 0, -hl + 0.42, mt + 0.066, w + 0.09, 0.46, 0.17, { r: 0.065, amp: 0.008, seed: w * 3 + 2, nx: dbl ? 34 : 28, nz: 10 });
+  F.collide(-hw - 0.03, hw + 0.03, -hl, hl + 0.08, 0, 0.6);
 }
 
 export function nightstand(F, M, lampOn = true) {
-  F.box(M.woodLight, -0.22, 0.22, -0.2, 0.2, 0.08, 0.5);
-  F.box(M.woodDark, -0.2, 0.2, -0.205, -0.2, 0.3, 0.47);
-  F.box(M.woodDark, -0.2, 0.2, -0.205, -0.2, 0.11, 0.28);
-  for (const [x, y] of [[-0.18, -0.16], [0.18, -0.16], [-0.18, 0.16], [0.18, 0.16]]) F.cyl(M.woodDark, x, y, 0, 0.08, 0.015, 6);
-  if (lampOn) tableLamp(F.sub(0, 0.03, 0.5), M);
+  const m = M.woodLight;
+  for (const [x, y] of [[-0.18, -0.15], [0.18, -0.15], [-0.18, 0.15], [0.18, 0.15]]) F.limb(upright(M, m), [x * 1.08, y * 1.08, 0], [x, y, 0.11], 0.01, 0.017, 8);
+  F.rbox(m, -0.22, 0.22, -0.196, 0.2, 0.1, 0.49, 0.006, 1);
+  F.rbox(m, -0.235, 0.235, -0.215, 0.205, 0.49, 0.512, 0.006, 1);
+  F.box(M.shadow, -0.212, 0.212, -0.2, -0.196, 0.108, 0.484);
+  for (const [z0, z1] of [[0.112, 0.292], [0.3, 0.48]]) {
+    F.rbox(m, -0.208, 0.208, -0.216, -0.199, z0, z1, 0.004, 1);
+    F.sphere(M.blackMetal, 0, -0.226, (z0 + z1) / 2 + 0.03, 0.012, 1, 0.8, 1, 10);
+  }
+  if (lampOn) tableLamp(F.sub(0.03, 0.04, 0.512), M);
+  // a couple of books and a glass
+  F.box(M.books[9], -0.2, -0.04, -0.17, -0.05, 0.512, 0.536); F.box(M.paper, -0.197, -0.043, -0.167, -0.053, 0.5125, 0.5335);
+  F.box(M.books[11], -0.19, -0.05, -0.165, -0.06, 0.536, 0.556);
   F.collide(-0.22, 0.22, -0.2, 0.2, 0, 0.5);
 }
 
-export function tableLamp(F, M) {
-  F.cyl(M.brass, 0, 0, 0, 0.02, 0.07, 14);
-  F.cyl(M.brass, 0, 0, 0.02, 0.28, 0.012, 8);
-  F.cyl(M.lampShade, 0, 0, 0.26, 0.46, 0.12, 18, 0.085);
+export function tableLamp(F, M, base = M.ceramic) {
+  F.lathe(base, [[0.001, 0], [0.058, 0], [0.062, 0.012], [0.045, 0.03], [0.07, 0.09], [0.076, 0.14], [0.06, 0.2], [0.028, 0.24], [0.016, 0.255], [0.001, 0.255]], 0, 0, 0, 22);
+  F.cyl(M.brass, 0, 0, 0.255, 0.33, 0.007, 8);
+  const g = new THREE.CylinderGeometry(0.095, 0.14, 0.2, 28, 1, true);
+  F.geo(M.lampShade, g, 0, 0, 0.38, 0, 1, 1, 1, true); g.dispose();
+  F.sphere(M.bulb, 0, 0, 0.36, 0.028, 1, 1, 1.3, 8);
 }
 
 export function floorLamp(F, M) {
-  F.cyl(M.iron, 0, 0, 0, 0.03, 0.15, 16);
-  F.cyl(M.iron, 0, 0, 0.03, 1.5, 0.014, 8);
-  F.cyl(M.lampShade, 0, 0, 1.42, 1.75, 0.2, 20, 0.15);
+  F.lathe(M.blackMetal, [[0.001, 0], [0.15, 0], [0.15, 0.012], [0.02, 0.03], [0.012, 0.06], [0.012, 1.45], [0.001, 1.45]], 0, 0, 0, 20);
+  const g = new THREE.CylinderGeometry(0.15, 0.2, 0.3, 28, 1, true);
+  F.geo(M.lampShade, g, 0, 0, 1.58, 0, 1, 1, 1, true); g.dispose();
+  F.sphere(M.bulb, 0, 0, 1.55, 0.035, 1, 1, 1.3, 8);
   F.collide(-0.1, 0.1, -0.1, 0.1, 0, 1.7);
 }
 
-// cabinet with door lines; front at local -y
+// Cabinet / wardrobe; front at local -y. Doors stand proud of the carcass with shadow gaps between them and carry bar pulls.
+// opts: front (door material), drawer, handleTop (wall cabinet: pull at the bottom edge), collide, shaker (framed doors), hm (handle length)
 export function cabinet(F, M, w, d, z0, z1, mat = M.cabinet, doors = 2, handle = M.steel, opts = {}) {
-  F.box(mat, -w / 2, w / 2, -d / 2, d / 2, z0, z1);
+  const front = opts.front || mat, tall = z1 - z0 > 1.5, fy = -d / 2, pl = z0 === 0 ? 0.07 : 0, g = 0.002;
+  F.box(mat, -w / 2, w / 2, fy + 0.002, d / 2, z0 + pl, z1);
+  if (pl) F.box(M.shadow, -w / 2 + 0.012, w / 2 - 0.012, fy + 0.045, d / 2 - 0.01, 0, pl);
+  F.box(M.shadow, -w / 2 + 0.003, w / 2 - 0.003, fy - 0.003, fy + 0.003, z0 + pl + 0.003, z1 - 0.003);
   const dw = w / doors;
+  const py = fy - 0.021 - (opts.shaker ? 0.007 : 0);
+  const pu = (x, z, len, vertical) => {
+    const a = vertical ? [x, py - 0.03, z - len / 2] : [x - len / 2, py - 0.03, z], b = vertical ? [x, py - 0.03, z + len / 2] : [x + len / 2, py - 0.03, z];
+    F.limb(handle, a, b, 0.0055, 0.0055, 8);
+    for (const q of [0.12, 0.88]) { const px = a[0] + (b[0] - a[0]) * q, pz = a[2] + (b[2] - a[2]) * q; F.limb(handle, [px, py, pz], [px, py - 0.03, pz], 0.0045, 0.0045, 6); }
+  };
   for (let i = 0; i < doors; i++) {
-    const x0 = -w / 2 + i * dw;
-    F.box(opts.front || mat, x0 + 0.006, x0 + dw - 0.006, -d / 2 - 0.018, -d / 2, z0 + 0.006, z1 - 0.006);
-    if (handle) {
-      if (opts.drawer) F.box(handle, x0 + dw * 0.3, x0 + dw * 0.7, -d / 2 - 0.035, -d / 2 - 0.018, z1 - 0.07, z1 - 0.055);
-      else {
-        const hx = i % 2 === 0 ? x0 + dw - 0.05 : x0 + 0.05;
-        const hz = opts.handleTop ? z0 + 0.12 : (z0 + z1) / 2;
-        F.box(handle, hx - 0.006, hx + 0.006, -d / 2 - 0.035, -d / 2 - 0.018, hz - 0.07, hz + 0.07);
-      }
+    const x0 = -w / 2 + i * dw, x1 = x0 + dw, a = z0 + pl + g, b = z1 - g;
+    F.rbox(front, x0 + g, x1 - g, fy - 0.021, fy - 0.003, a, b, 0.003, 1);
+    if (opts.shaker) { // recessed centre panel: a raised frame around it
+      const fw = Math.min(0.07, dw * 0.18, (b - a) * 0.3);
+      F.box(front, x0 + g, x1 - g, fy - 0.028, fy - 0.021, a, a + fw); F.box(front, x0 + g, x1 - g, fy - 0.028, fy - 0.021, b - fw, b);
+      F.box(front, x0 + g, x0 + g + fw, fy - 0.028, fy - 0.021, a + fw, b - fw); F.box(front, x1 - g - fw, x1 - g, fy - 0.028, fy - 0.021, a + fw, b - fw);
+      F.box(M.cabinet, x0 + g + fw, x1 - g - fw, fy - 0.0215, fy - 0.021, a + fw, b - fw);   // the recessed panel reads a shade darker
     }
+    if (!handle) continue;
+    const hx = i % 2 === 0 ? x1 - 0.045 : x0 + 0.045;
+    if (opts.drawer) pu((x0 + x1) / 2, b - Math.min(0.06, (b - a) * 0.3), opts.hm || Math.min(0.16, dw * 0.45), false);
+    else if (opts.hbar) pu((x0 + x1) / 2, opts.handleTop ? a + 0.04 : b - 0.04, opts.hm || Math.min(0.16, dw * 0.45), false);
+    else if (tall) pu(hx, z0 + 1.05, 0.3, true);
+    else if (opts.handleTop) pu(hx, a + 0.1, 0.13, true);
+    else pu(hx, b - 0.12, 0.14, true);
   }
   if (opts.collide !== false) F.collide(-w / 2, w / 2, -d / 2 - 0.02, d / 2, z0, z1);
 }
 
+// A row of books standing on a shelf: boards and spine in the cover colour, paper block, title bands; the odd gap and leaning volume.
 export function books(F, M, x0, x1, y, z, depth = 0.16, seed = 1) {
-  let x = x0, i = seed;
+  const R = rngOf(seed * 1.37 + x0, y + seed, z);
+  let x = x0;
   while (x < x1 - 0.03) {
-    const w = 0.022 + ((i * 37) % 5) * 0.006, h = 0.19 + ((i * 53) % 7) * 0.012;
-    if ((i * 7) % 11 !== 0) F.box(M.books[(i * 5) % M.books.length], x, x + w, y - depth / 2, y + depth / 2, z, z + h);
-    x += w + 0.002;
-    i++;
+    const w = 0.018 + R() * 0.028, h = 0.165 + R() * 0.085, dp = depth * (0.8 + R() * 0.2);
+    if (R() < 0.06) { x += 0.015 + R() * 0.04; continue; }
+    const m = M.books[(R() * M.books.length) | 0], yf = y - depth / 2 + R() * 0.018;
+    F.box(M.paper, x + 0.0018, x + w - 0.0018, yf + 0.003, yf + dp - 0.002, z, z + h - 0.003);
+    F.box(m, x, x + 0.0018, yf, yf + dp, z, z + h); F.box(m, x + w - 0.0018, x + w, yf, yf + dp, z, z + h); F.box(m, x + 0.0018, x + w - 0.0018, yf, yf + 0.003, z, z + h);
+    const q = R();
+    if (q < 0.65) { const zb = z + h * (0.55 + R() * 0.2); F.box(q < 0.3 ? M.gold : q < 0.5 ? M.paper : M.black, x + 0.002, x + w - 0.002, yf - 0.0008, yf, zb, zb + 0.015 + R() * 0.03); }
+    x += w + 0.0012;
   }
 }
 
 export function bookshelf(F, M, w, h, d = 0.3, mat = M.woodLight, shelves = 4, seed = 1, metal = null) {
+  const mv = upright(M, mat);
   if (metal) { // black metal fittings: front uprights, top and bottom rails, a bracket under each shelf end
     for (const x0 of [-w / 2 - 0.003, w / 2 - 0.019]) F.box(metal, x0, x0 + 0.022, -d / 2 - 0.006, -d / 2 + 0.014, 0, h + 0.003);
     F.box(metal, -w / 2, w / 2, -d / 2 - 0.006, -d / 2 + 0.014, h - 0.019, h + 0.003); F.box(metal, -w / 2, w / 2, -d / 2 - 0.006, -d / 2 + 0.014, 0, 0.038);
     for (let i = 1; i < shelves; i++) { const z = 0.04 + (i * (h - 0.07)) / shelves; for (const x0 of [-w / 2 + 0.019, w / 2 - 0.064]) F.box(metal, x0, x0 + 0.045, -d / 2 - 0.005, -d / 2 + 0.003, z - 0.035, z + 0.026); }
   }
-  F.box(mat, -w / 2, -w / 2 + 0.025, -d / 2, d / 2, 0, h);
-  F.box(mat, w / 2 - 0.025, w / 2, -d / 2, d / 2, 0, h);
-  F.box(mat, -w / 2, w / 2, d / 2 - 0.012, d / 2, 0, h);
+  F.box(mv, -w / 2, -w / 2 + 0.025, -d / 2, d / 2, 0, h);
+  F.box(mv, w / 2 - 0.025, w / 2, -d / 2, d / 2, 0, h);
+  F.box(mv, -w / 2, w / 2, d / 2 - 0.012, d / 2, 0, h);
   for (let i = 0; i <= shelves; i++) {
     const z = 0.04 + (i * (h - 0.07)) / shelves;
     F.box(mat, -w / 2 + 0.025, w / 2 - 0.025, -d / 2, d / 2 - 0.012, z, z + 0.025);
     if (i < shelves) {
-      if ((i + seed) % 3 === 2) {
-        plant(F.sub(-w / 4, 0, z + 0.025), M, 0.22, 'small');
-        books(F, M, 0, w / 2 - 0.05, 0.02, z + 0.025, 0.17, seed + i * 3);
-      } else books(F, M, -w / 2 + 0.04, w / 2 - 0.04 - ((i * 13 + seed) % 4) * 0.08, 0.02, z + 0.025, 0.17, seed + i * 5);
+      const k = (i + seed) % 4, zt = z + 0.025;
+      if (k === 2) {
+        plant(F.sub(-w / 4, 0, zt), M, 0.22, 'small', M.ceramic);
+        books(F, M, 0, w / 2 - 0.05, 0.02, zt, 0.17, seed + i * 3);
+      } else if (k === 0 && w > 0.5) { // a short row held by a vase, and a stack lying flat
+        books(F, M, -w / 2 + 0.04, -0.02, 0.02, zt, 0.17, seed + i * 5);
+        F.lathe(M.ceramicBlue, [[0.001, 0], [0.035, 0], [0.05, 0.05], [0.045, 0.1], [0.02, 0.15], [0.026, 0.17], [0.02, 0.17], [0.014, 0.15]], 0.04, 0, zt, 16);
+        for (let b = 0; b < 3; b++) { F.box(M.books[(seed + b * 3 + i) % M.books.length], w / 2 - 0.23 + b * 0.008, w / 2 - 0.05, -0.1, 0.07, zt + b * 0.032, zt + b * 0.032 + 0.03); F.box(M.paper, w / 2 - 0.228 + b * 0.008, w / 2 - 0.052, -0.103, 0.068, zt + b * 0.032 + 0.004, zt + b * 0.032 + 0.026); }
+      } else books(F, M, -w / 2 + 0.04, w / 2 - 0.04 - ((i * 13 + seed) % 4) * 0.08, 0.02, zt, 0.17, seed + i * 5);
     }
   }
   F.collide(-w / 2, w / 2, -d / 2, d / 2, 0, h);
 }
 
-export function plant(F, M, h = 1.2, kind = 'bush', pot = M.terracotta) {
+// flower pot with a rolled rim, standing in its saucer
+function pot(F, mat, r, h, M) {
+  F.lathe(mat, [[0.001, 0], [r * 0.7, 0], [r * 0.72, 0.006], [r * 0.97, h * 0.86], [r * 1.07, h * 0.87], [r * 1.07, h], [r * 0.95, h], [r * 0.93, h * 0.9], [0.001, h * 0.9]], 0, 0, 0, 22);
+  F.cyl(M.soil, 0, 0, h * 0.9, h * 0.93, r * 0.92, 18);
+  if (r > 0.08) F.lathe(mat, [[0.001, 0], [r * 0.85, 0], [r * 0.95, 0.02], [r * 0.9, 0.02], [r * 0.8, 0.008], [0.001, 0.008]], 0, 0, 0, 22);
+}
+
+export function plant(F, M, h = 1.2, kind = 'bush', potMat = M.terracotta) {
   if (kind === 'small') {
-    F.cyl(pot, 0, 0, 0, 0.1, 0.05, 10, 0.065);
+    pot(F, potMat, 0.058, 0.1, M);
     F.blob(M.leaf, 0, 0, 0.17, 0.09, 1, 1, 1.1);
     F.blob(M.leafLight, 0.04, 0.02, 0.2, 0.06);
     return;
   }
   const pr = Math.min(0.22, h * 0.16), ph = Math.min(0.4, h * 0.3);
-  F.cyl(pot, 0, 0, 0, ph, pr * 0.75, 14, pr);
-  F.cyl(M.soil, 0, 0, ph - 0.02, ph - 0.01, pr * 0.92, 14);
+  pot(F, potMat, pr, ph, M);
   if (kind === 'tree') {
-    F.cyl(M.bark, 0, 0, ph, h * 0.62, 0.018, 6);
+    F.limb(M.bark, [0, 0, ph * 0.9], [0.02, 0.01, h * 0.45], 0.02, 0.016, 7); F.limb(M.bark, [0.02, 0.01, h * 0.45], [-0.01, 0, h * 0.66], 0.016, 0.011, 7);
     const r = h * 0.2;
     F.blob(M.leaf, 0, 0, h * 0.72, r, 1, 1, 1.15);
     F.blob(M.leafDark, r * 0.6, 0.1, h * 0.62, r * 0.7);
     F.blob(M.leafLight, -r * 0.5, -0.12, h * 0.82, r * 0.7);
     F.blob(M.leaf, 0.05, 0.2, h * 0.9, r * 0.55);
-  } else if (kind === 'snake') {
-    for (let i = 0; i < 9; i++) {
-      const a = i * 2.4, rr = pr * 0.55 * ((i % 3) / 2.5 + 0.2);
-      const hh = h * (0.6 + ((i * 7) % 5) * 0.09);
-      const g = new THREE.ConeGeometry(0.035, hh - ph, 4);
-      F.geo(M.leafSolid, g, Math.cos(a) * rr, Math.sin(a) * rr, ph + (hh - ph) / 2, a, 1, 1, 0.35);
+  } else if (kind === 'snake') { // sansevieria: stiff blades fanning out from the soil
+    for (let i = 0; i < 13; i++) {
+      const a = i * 2.4, rr = pr * 0.6 * ((i % 4) / 4 + 0.1), hh = (h - ph) * (0.55 + ((i * 7) % 5) * 0.11);
+      const g = new THREE.ConeGeometry(0.036, hh, 5); g.scale(1, 1, 0.22); g.translate(0, hh / 2, 0); g.rotateZ(-(0.04 + ((i * 5) % 4) * 0.045 + rr * 0.8));
+      F.geo(M.leafSolid, g, Math.cos(a) * rr, Math.sin(a) * rr, ph * 0.9, a, 1, 1, 1);
       g.dispose();
     }
   } else {
