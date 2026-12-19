@@ -67,7 +67,7 @@ export function buildSite(B, M) {
 
   // the plot: west zone (pavers, 44.55) and garden zone (lawn, 45.10)
   // The paving stops at the line of the house's north face (y = 0): everything north of it is garden.
-  B.prism([[1.75, 0], [1.75, 9.7], ...ARC.slice(0, 7)], -1.0, ZB, { top: M.pavers, side: M.concrete, bottom: null });
+  B.prism([[1.75, 0], [1.75, 9.7], ...ARC.slice(0, 7)], -1.0, ZB, { top: M.courtTile, side: M.concrete, bottom: null });
   const GX0 = -1.05, GX1 = 0.0, GY = -0.9;   // steps up to the garden, cut into its south edge right by the house corner
   B.prism([NW, [11.8, -3], [10.85, 9.7], [1.75, 9.7], [1.75, 0], [GX1, 0], [GX1, GY], [GX0, GY], [GX0, 0], ARC[6], ARC[7]], -1.0, ZA, { top: M.grass, side: M.stone, bottom: null });
   B.floor(1.75, 12, 0, 9.7, ZA);
@@ -122,22 +122,71 @@ export function buildSite(B, M) {
   B.box(2.6, 11.5, -2.85, -2.2, -0.3, ZA + 0.03, M.soil, { bottom: false });
   B.prism([[10.6, -2.2], [11.55, -2.2], [10.75, 9.5], [9.9, 9.5]], -0.3, ZA + 0.03, { top: M.soil, side: M.soil, bottom: null });
 
-  // ------------------------------------------------------------ entrance: steps rising west -> east to a landing at the front door
-  { const LX = -1.1, LY0 = 4.1, LY1 = 6.6, zL = -0.05;
-    [[-2.0, -1.7, -0.5], [-1.7, -1.4, -0.35], [-1.4, LX, -0.2]].forEach(([x0, x1, h]) => {
-      B.box(x0, x1 + 0.3, LY0, LY1, -1.0, h, M.patioTile, { bottom: false });
-      B.floor(x0, x1, LY0, LY1, h);
-    });
-    B.box(LX, 0, LY0, LY1, -1.0, zL, M.patioTile, { bottom: false });
-    B.floor(LX, 0.05, LY0, LY1, zL);
-    // the open sides of the landing and of the top step are too high to step onto
-    for (const y of [LY0, LY1 - 0.05]) { B.collide(LX, 0, y, y + 0.05, -1, zL, true); B.collide(-1.4, LX, y, y + 0.05, -1, -0.2, true); }
-  }
+  // ------------------------------------------------------------ entrance: two broad steps parallel to the front door,
+  // rising west -> east to the landing; the court tiles run on over them, each nose finished with a stone strip
   const wood = M.wood;
-  // door mat, planters, house number light
-  B.rug(M.fabricDark, -0.95, -0.25, 5.1, 5.6, -0.04);
-  plant(frame(B, -0.3, 4.3, -0.05), M, 1.0, 'bush');
-  plant(frame(B, -0.4, 3.65, ZB), M, 1.25, 'tree');
+  { const LX = -1.1, TX = -1.5, LY0 = 4.2, LY1 = 6.6, zL = -0.15, zT = -0.40, ct = M.courtTile;
+    B.box(TX, LX + 0.3, LY0, LY1, -1.0, zT, ct, { bottom: false }); B.floor(TX, LX, LY0, LY1, zT);
+    B.box(LX, 0, LY0, LY1, -1.0, zL, ct, { bottom: false }); B.floor(LX, 0.05, LY0, LY1, zL);
+    for (const [x, z] of [[TX, zT], [LX, zL]]) B.box(x - 0.012, x + 0.035, LY0 - 0.005, LY1 + 0.005, z - 0.035, z + 0.004, M.coping);
+    B.box(-0.05, 0.0, 4.5, 6.4, zL, 0.0, M.coping);                       // door threshold
+    // the open ends of the landing are too high to step onto
+    for (const y of [LY0, LY1 - 0.05]) B.collide(LX, 0, y, y + 0.05, -1, zL, true);
+    B.rug(M.fabricDark, -0.8, -0.32, 5.07, 5.83, zL + 0.012);             // door mat
+
+    // ---- the pots that crowd both sides of the door
+    const pot = (F, mat, r, h) => {
+      F.lathe(mat, [[0.001, 0], [r * 0.7, 0], [r * 0.72, 0.006], [r * 0.97, h * 0.86], [r * 1.07, h * 0.87], [r * 1.07, h], [r * 0.95, h], [r * 0.93, h * 0.9], [0.001, h * 0.9]], 0, 0, 0, 18);
+      F.cyl(M.soil, 0, 0, h * 0.9, h * 0.93, r * 0.92, 14); F.collide(-r, r, -r, r, 0, h + 0.25);
+    };
+    // blue-grey finger succulent ("chalk sticks"): upturned fingers spilling over the rim
+    const fingers = (F, z, n, len, seed) => { for (let i = 0; i < n; i++) {
+      const a = i * 2.4 + seed, k = 0.55 + ((i * 7 + seed * 3) % 5) * 0.11, out = 0.35 + ((i * 3) % 4) * 0.3, r0 = 0.02 + (i % 3) * 0.025;
+      const c = Math.cos(a), sn = Math.sin(a), m = [c * (r0 + len * k * out * 0.6), sn * (r0 + len * k * out * 0.6), z + len * k * 0.25];
+      F.limb(M.succulent, [c * r0, sn * r0, z - 0.01], m, 0.011, 0.01, 5); F.limb(M.succulent, m, [m[0] + c * len * k * out * 0.3, m[1] + sn * len * k * out * 0.3, m[2] + len * k * 0.55], 0.01, 0.004, 5);
+    } };
+    // leafy pot plant with blossom
+    const leafy = (F, z, r, a, b, flower, seed = 0) => {
+      F.blob(a, 0, 0, z + r * 0.75, r); F.blob(b, r * 0.55, r * 0.25, z + r * 0.6, r * 0.7); F.blob(a, -r * 0.5, -r * 0.35, z + r * 0.95, r * 0.68); F.blob(b, -r * 0.15, r * 0.55, z + r * 1.15, r * 0.55);
+      if (flower) for (let i = 0; i < 7; i++) { const q = i * 2.4 + seed, d = r * (0.35 + (i % 3) * 0.25); F.sphere(flower, Math.cos(q) * d, Math.sin(q) * d, z + r * (1.25 + (i % 4) * 0.13), 0.028, 1, 1, 0.8, 6); }
+    };
+    // north of the door, on the landing: a blue glazed pot with a jade plant by the jamb, a succulent at the head of the steps
+    { const F = frame(B, -0.26, 4.42, zL); pot(F, M.ceramicBlue, 0.17, 0.3);
+      for (const z of [0.07, 0.15, 0.23]) F.cyl(M.ceramic, 0, 0, z, z + 0.02, 0.17 * (0.78 + z), 18);
+      F.limb(M.bark, [0, 0, 0.27], [0.02, 0.01, 0.5], 0.022, 0.016, 6);
+      for (const [x, y, z, r] of [[0, 0, 0.58, 0.13], [0.11, 0.05, 0.5, 0.1], [-0.1, -0.06, 0.52, 0.1], [0.02, -0.1, 0.68, 0.09], [-0.04, 0.1, 0.66, 0.09]]) F.blob(M.leafSolid, x, y, z, r); }
+    { const F = frame(B, -0.68, 4.4, zL); pot(F, M.terracotta, 0.13, 0.2); fingers(F, 0.2, 16, 0.32, 1); }
+    // ... and down on the court, hard against the wall and the end of the steps
+    { const F = frame(B, -1.0, 3.95, ZB); pot(F, M.ceramicSand, 0.17, 0.26); fingers(F, 0.26, 20, 0.4, 3); }
+    { const F = frame(B, -1.3, 3.7, ZB); pot(F, M.terracotta, 0.11, 0.16); fingers(F, 0.16, 12, 0.26, 5); }
+    { const F = frame(B, -0.36, 3.86, ZB); pot(F, M.terracotta, 0.19, 0.3); leafy(F, 0.3, 0.26, M.leaf, M.leafLight, M.flowerPink, 1); }
+    { const F = frame(B, -0.72, 3.42, ZB); pot(F, M.plasticGrey, 0.2, 0.3); leafy(F, 0.3, 0.3, M.leafLight, M.leaf, M.flowerPink, 4); }
+    { const F = frame(B, -0.27, 3.3, ZB); pot(F, M.terracotta, 0.16, 0.26); leafy(F, 0.26, 0.24, M.leafDark, M.leaf, null); }
+    { const F = frame(B, -1.12, 3.1, ZB, 0.5);                            // dark trough with a burgundy-leaved plant
+      F.rbox(M.blackMetal, -0.28, 0.28, -0.13, 0.13, 0, 0.26, 0.015); F.box(M.soil, -0.26, 0.26, -0.11, 0.11, 0.24, 0.262);
+      for (const [x, y, z, r] of [[-0.14, 0, 0.42, 0.15], [0.1, 0.03, 0.46, 0.17], [0.0, -0.04, 0.6, 0.13], [0.2, -0.02, 0.36, 0.1]]) F.blob(M.leafRed, x, y, z, r);
+      F.collide(-0.28, 0.28, -0.13, 0.13, 0, 0.6); }
+    for (const y of [2.98, 3.62]) {                                        // white troughs along the foot of the wall
+      const F = frame(B, -0.11, y, ZB, Math.PI / 2);
+      F.rbox(M.whiteGloss, -0.28, 0.28, -0.085, 0.085, 0, 0.15, 0.015); F.box(M.soil, -0.26, 0.26, -0.07, 0.07, 0.14, 0.152);
+      for (let i = 0; i < 5; i++) F.blob(i % 2 ? M.leaf : M.leafLight, -0.2 + i * 0.1, 0, 0.21 + (i % 3) * 0.02, 0.075);
+      F.collide(-0.28, 0.28, -0.085, 0.085, 0, 0.3); }
+    // a little wooden plant stand in front of the dining-room window, with a white bowl and a clay pot
+    { const F = frame(B, 0.33, 1.59, ZB, -Math.atan2(2.7, 1.7));
+      for (const [y, z] of [[0.08, 0.42], [-0.12, 0.24]]) { F.box(wood, -0.42, 0.42, y - 0.09, y + 0.09, z, z + 0.025); }
+      for (const x of [-0.38, 0.38]) { F.box(wood, x - 0.02, x + 0.02, 0.13, 0.17, 0, 0.42); F.box(wood, x - 0.02, x + 0.02, -0.21, -0.17, 0, 0.24); F.beam(wood, [x, -0.19, 0.22], [x, 0.15, 0.4], 0.04, 0.025); }
+      { const Q = F.sub(-0.18, 0.08, 0.445); pot(Q, M.ceramic, 0.14, 0.15); leafy(Q, 0.15, 0.16, M.leaf, M.leafDark, null); }
+      { const Q = F.sub(0.22, 0.08, 0.445); pot(Q, M.terracotta, 0.1, 0.17); fingers(Q, 0.17, 9, 0.2, 2); }
+      F.collide(-0.42, 0.42, -0.21, 0.17, 0, 0.7); }
+    // south of the door: a tall thin-stemmed plant with dark pink leaves, a geranium, a small pot by the jamb
+    { const F = frame(B, -0.3, 6.38, zL); pot(F, M.terracotta, 0.15, 0.24);
+      for (let i = 0; i < 7; i++) { const a = i * 2.4, tip = [Math.cos(a) * (0.1 + (i % 3) * 0.06), Math.sin(a) * (0.1 + (i % 3) * 0.06), 0.6 + (i % 4) * 0.13];
+        F.limb(M.bark, [Math.cos(a) * 0.04, Math.sin(a) * 0.04, 0.22], tip, 0.006, 0.004, 5);
+        for (let k = 0; k < 3; k++) F.blob(k % 2 ? M.leafRed : M.leafDark, tip[0] * (0.55 + k * 0.22), tip[1] * (0.55 + k * 0.22), 0.22 + (tip[2] - 0.22) * (0.55 + k * 0.22), 0.045); } }
+    { const F = frame(B, -0.75, 6.36, zL); pot(F, M.ceramicSand, 0.16, 0.25); leafy(F, 0.25, 0.22, M.leaf, M.leafLight, M.flowerRed, 2); }
+    plant(frame(B, -0.13, 6.5, zL), M, 0.22, 'small', M.ceramic);
+  }
+  // house number light
   B.box(-0.03, 0, 4.25, 4.4, 1.6, 1.75, M.lampShade);
 
   // wooden pergola on the east terrace (+2.95): no posts - it hangs off the house, its outer beam held by diagonal iron

@@ -530,6 +530,17 @@ export function makeMaterials(renderer) {
   t = tilesCanvas(512, 3, 0xc7bca9, '#9a8f7e', 25, 0.12);
   M.patioTile = std({ map: T(t.col), bumpMap: T(t.bump, false), bumpScale: 0.5, roughness: 0.8 }, { uvScale: 1.5 });
 
+  // entrance court: 30 cm cream tiles laid on the skew to the house, with 2 x 2 grey accent squares
+  t = tilesCanvas(1024, 8, 0xd6cdb9, '#a39a89', 27, 0.07);
+  { const c = t.col.getContext('2d'), q = 1024 / 8;
+    for (const [i0, j0] of [[3, 3]]) for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+      const g = 128 + ((i * 3 + j * 5 + i0) % 3) * 5; c.fillStyle = `rgb(${g + 3},${g + 1},${g - 3})`;
+      c.fillRect((i0 + i) * q + 2, (j0 + j) * q + 2, q - 4, q - 4);
+    } }
+  M.courtTile = std({ map: T(t.col), bumpMap: T(t.bump, false), bumpScale: 0.4, roughness: 0.78 }, { uvScale: 2.4 });
+  M.courtTile.map.rotation = M.courtTile.bumpMap.rotation = Math.PI / 6;
+  M.succulent = std({ color: 0x86a3a4, roughness: 0.7 });
+
   let w = woodPlanks(1024, 8, 0xb98a5a, 31, { joints: 2 });
   M.parquet = std({ map: T(w.col), bumpMap: T(w.bump, false), bumpScale: 0.25, roughness: 0.42 }, { uvScale: 1.5 });
   w = woodPlanks(512, 4, 0x8a5a36, 32, { joints: 1 });
