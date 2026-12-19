@@ -131,7 +131,7 @@ function fit(B, M, a, u, rot, t, o) {
       x: hp[0], y: hp[1], z: o.z0 + 0.005, w: lw - 0.01, h: o.z1 - o.z0 - 0.06,
       a0: hingeAtEnd ? rot + Math.PI : rot, swing: (o.swing || 1) * (hingeAtEnd ? -1 : 1),
       style: o.style || (o.kind === 'entrance' ? 'entrance' : 'interior'),
-      cx: at(sc)[0], cy: at(sc)[1],
+      cx: at(sc)[0], cy: at(sc)[1], max: o.max,
     });
   }
 }
@@ -347,7 +347,7 @@ export function buildHouse(B, M) {
 
   const wz = (sill, h) => ({ z0: L1 + sill, z1: L1 + sill + h });
   W([1.7, 0.1], [6.4, 0.1], 0.2, f0, f1, E, [
-    { s0: 0.15, s1: 0.95, z0: L1, z1: L1 + 2.1, kind: 'door', frame: M.alu, style: 'glass', swing: 1 },
+    { s0: 0.15, s1: 0.95, z0: L1, z1: L1 + 2.1, kind: 'door', frame: M.alu, style: 'glass', swing: -1, max: 1.05 },   // opens out onto the laundry hideaway, as far as its screen allows
     { s0: 2.15, s1: 3.15, ...wz(1.0, 1.3), kind: 'window' },
   ]);
   W([6.3, 0.2], [6.3, 4.4], 0.2, f0, f1, E, [{ s0: 2.4, s1: 3.4, ...wz(1.0, 1.3), kind: 'window' }]);
@@ -368,12 +368,12 @@ export function buildHouse(B, M) {
   const TT = { plus: M.wallTile, minus: M.wallTile, cap: M.wallTile, jamb: int };
   const d21 = { z0: L1, z1: L1 + 2.1, kind: 'door' };
   // parents' room
-  W([2.75, 0.2], [2.75, 4.4], 0.1, L1, f1, TI); // plus = west (laundry/bath side)
+  W([2.75, 0.2], [2.75, 4.4], 0.1, L1, f1, TI, [{ s0: 0.2, s1: 1.0, ...d21, swing: -1 }]); // plus = west (bathrooms); the en-suite door opens into it, hinged on the north (right-hand) side
   W([3.7, 4.4], [6.2, 4.4], 0.2, L1, f1, I);
-  W([3.65, 3.8], [3.65, 4.5], 0.1, L1, f1, I);
-  W([2.8, 3.75], [3.7, 3.75], 0.1, L1, f1, I, [{ s0: 0.0, s1: 0.8, ...d21, swing: -1, hingeEnd: true }]);
+  // the bedroom door stands in line with the bathroom door beside it (no recess)
+  W([2.8, 4.35], [3.7, 4.35], 0.1, L1, f1, I, [{ s0: 0.0, s1: 0.8, ...d21, swing: -1, hingeEnd: true }]);
   // bathroom north (to laundry) and south (to hall)
-  W([0.5, 2.15], [2.7, 2.15], 0.1, L1, f1, TT, [{ s0: 0.4, s1: 1.2, ...d21, swing: -1 }]);
+  W([0.5, 2.15], [2.7, 2.15], 0.1, L1, f1, TT);   // closed: two separate bathrooms
   W([0.2, 4.35], [2.7, 4.35], 0.1, L1, f1, IT, [{ s0: 1.65, s1: 2.45, ...d21, swing: -1, hingeEnd: true }]);   // next to the bedroom door; opens inwards, hinged on the east
   // bedroom north wall, mamad walls
   W([-0.6, 6.3], [2.3, 6.3], 0.2, L1, f1, { plus: M.paintBlue, minus: int, cap: int, jamb: int }, [{ s0: 2.05, s1: 2.85, ...d21, swing: 1, hingeEnd: true }]);
@@ -666,7 +666,7 @@ export function buildHouse(B, M) {
   room('חדר מדרגות', 3.04, 6.2, 4.4, 6.3, 1.5);
   room('חדר מדרגות', 3.04, 6.2, 4.4, 6.3, 4.4);
   room('חדר עדיה', 2.8, 6.4, 0, 4.4, L1);
-  room('חדר כביסה', 0, 2.7, 0, 2.15, L1);
+  room('שירותי עדיה', 0, 2.7, 0, 2.15, L1);
   room('מסתור כביסה', 1.7, 3.65, -0.7, 0, L1);
   room('חדר רחצה', 0, 2.7, 2.15, 4.35, L1);
   room('לובי', -0.6, 3.04, 4.35, 6.3, L1);
@@ -685,7 +685,7 @@ export function buildHouse(B, M) {
     ['קומת קרקע', 'מבואת כניסה', 0.9, 5.6, 0, -90, -3], ['קומת קרקע', 'סלון', 2.3, 5.3, 0, -70, -3], ['קומת קרקע', 'פינת אוכל', 2.25, 4.05, 0, 40, -8],
     ['קומת קרקע', 'מטבח', 2.1, 7.0, 0, -110, -8], ['קומת קרקע', 'מזווה', 5.5, 5.75, 0, 0, -6], ['קומת קרקע', 'שירותי אורחים', 0.75, 8.45, 0, 180, -8],
     ["קומה א'", 'לובי', 1.9, 5.3, L1, 90, -4], ["קומה א'", 'חדר עדיה', 3.7, 3.1, L1, -50, -6], ["קומה א'", 'חדר ירדן', 0.8, 7.45, L1, 150, -8],
-    ["קומה א'", 'חדר איתן', 3.8, 7.4, L1, -120, -6], ["קומה א'", 'חדר רחצה', 1.4, 3.3, L1, -90, -8], ["קומה א'", 'חדר כביסה', 1.3, 1.3, L1, -90, -8],
+    ["קומה א'", 'חדר איתן', 3.8, 7.4, L1, -120, -6], ["קומה א'", 'חדר רחצה', 2.2, 3.9, L1, 50, -10], ["קומה א'", 'שירותי עדיה', 2.35, 0.75, L1, 75, -10],
     ['עליית הגג', 'מבואה', 2.95, 5.95, L2, 0, -4], ['עליית הגג', 'חדר הורים', 3.4, 3.5, L2, -55, -6], ['עליית הגג', 'שירותי הורים', 1.7, 2.9, L2, 50, -8],
     ['עליית הגג', 'חדר רז', 1.4, 5.6, L2, 150, -6], ['עליית הגג', 'מרפסת חתולים', 4.6, 8.4, L2 - 0.1, 20, -4],
   ].map(([floor, name, ...at]) => ({ floor, name, at }));

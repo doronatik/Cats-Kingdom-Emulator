@@ -451,7 +451,7 @@ function tick() {
     const near = Math.hypot(player.x - d.cx, player.y - d.cy) < 1.75 && Math.abs(player.feet - d.z) < 1.3;
     const target = near ? 1 : 0;
     o.a += (target - o.a) * Math.min(1, dt * (near ? 5 : 3));
-    o.g.rotation.y = -(d.a0 + d.swing * o.a * 1.75);
+    o.g.rotation.y = -(d.a0 + d.swing * o.a * (d.max ?? 1.75));
   }
   // nearest lamps get the real lights
   if (frame % 6 === 1) {
