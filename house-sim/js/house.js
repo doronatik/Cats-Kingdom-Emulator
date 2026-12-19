@@ -361,7 +361,7 @@ export function buildHouse(B, M) {
   W([-0.5, 6.2], [-0.5, 4.2], 0.2, f0, f1, E, [{ s0: 0.55, s1: 1.1, ...wz(0.75, 1.75), kind: 'window', panes: 1 }]);
   W([-0.4, 4.3], [0.2, 4.3], 0.2, f0, f1, { ...E, capB: M.wallTile });
   W([0.1, 4.2], [0.1, 2.7], 0.2, f0, f1, { ...E, plus: M.wallTile }, [{ s0: 0.3, s1: 1.0, ...wz(1.15, 1.15), kind: 'frost' }]);
-  W(dA, dB, 0.2, f0, f1, { ...E, plus: M.wallTile }, [{ s0: 1.0, s1: 1.8, ...wz(1.05, 1.15), kind: 'frost' }]);
+  W(dA, dB, 0.2, f0, f1, { ...E, plus: M.wallTile }, [{ s0: 1.55, s1: 1.95, ...wz(1.5, 0.5), kind: 'frost' }]);   // a small high window, clear of the toilet
 
   const TI = { plus: M.wallTile, minus: int, cap: int, jamb: int };
   const IT = { plus: int, minus: M.wallTile, cap: int, jamb: int };
@@ -370,7 +370,7 @@ export function buildHouse(B, M) {
   // parents' room
   W([2.75, 2.1], [2.75, 4.4], 0.1, L1, f1, TI); // plus = west (family bathroom)
   // the en-suite takes a strip 0.7 m wide off the bedroom; its door opens inwards, hinged on the north (right-hand) side
-  W([3.45, 0.2], [3.45, 2.2], 0.1, L1, f1, TI, [{ s0: 0.15, s1: 0.95, ...d21, swing: -1 }]);
+  W([3.45, 0.2], [3.45, 2.2], 0.1, L1, f1, TI, [{ s0: 0.15, s1: 0.95, ...d21, swing: 1 }]);
   W([2.7, 2.15], [3.5, 2.15], 0.1, L1, f1, IT);
   B.box(2.7, 3.4, 0.2, 2.1, L1, L1 + 0.006, M.bathTile, { bottom: false });
   W([3.7, 4.4], [6.2, 4.4], 0.2, L1, f1, I);

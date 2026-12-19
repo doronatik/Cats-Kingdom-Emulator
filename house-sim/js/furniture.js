@@ -14,6 +14,13 @@ export function buildFurniture(B, M) {
     B.picture(M.woodDark, x + nx * 0.004, y + ny * 0.004, z, w + 0.07, h + 0.07, nx, ny);
   };
   const at = (x, y, z = 0, yaw = 0) => frame(B, x, y, z, yaw);
+  // round wall mirror in a slim black frame; (nx, ny) = the wall's normal into the room
+  const roundMirror = (x, y, zc, R, nx, ny) => {
+    B.mirrors.push({ x: x + nx * 0.014, y: y + ny * 0.014, z: zc, w: 2 * R, h: 2 * R, nx, ny, round: true });
+    const g = new THREE.CylinderGeometry(R + 0.02, R + 0.02, 0.012, 48);
+    B.mesh(M.black, g, new THREE.Matrix4().compose(P(x + nx * 0.006, y + ny * 0.006, zc), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(nx, 0, ny)), new THREE.Vector3(1, 1, 1)));
+    g.dispose();
+  };
   // cube shelving unit ("kaveret"): cols x rows open cells holding books, boxes and a plant or two
   const cubes = (F, cols, rows, m = M.woodLight, seed = 0) => {
     const t = 0.036, c = 0.335, dv = 0.016, w = 2 * t + cols * c + (cols - 1) * dv, h = 2 * t + rows * c + (rows - 1) * dv, d = 0.39;
@@ -222,12 +229,9 @@ export function buildFurniture(B, M) {
   bed(at(5.39, 1.3, L1, S), M, 1.6, 2.0, M.fabricGreen, M.wood);   // against the east wall, head on the north wall
   nightstand(at(4.33, 0.45, L1, S), M);
   B.rug(M.rug3, 3.0, 4.5, 2.45, 3.6, L1 + 0.012);
-  { const F = at(5.0, 4.0, L1, N);   // wardrobe on the south wall
-    cabinet(F, M, 2.4, 0.6, 0, 2.4, M.white, 4, M.steel); }
+  cabinet(at(5.9, 3.39, L1, W), M, 2.0, 0.6, 0, 2.4, M.white, 4, M.steel);   // wardrobe against the east wall, south of the bed
   mirror(2.805, 2.9, L1 + 1.3, 0.6, 1.5, 1, 0);   // full-length mirror on the west wall
-  armchair(at(5.65, 3.0, L1, -2.2), M, M.fabricRose);
   rod(3.6, 0.26, 5.1, 0.26, L1 + 2.45); curtain(3.62, 0.26, 3.85, 0.26, L1 + 0.5, L1 + 2.45); curtain(4.85, 0.26, 5.08, 0.26, L1 + 0.5, L1 + 2.45);
-  rod(6.15, 2.3, 6.15, 3.9, L1 + 2.45); curtain(6.15, 2.32, 6.15, 2.6, L1 + 0.05, L1 + 2.45); curtain(6.15, 3.6, 6.15, 3.88, L1 + 0.05, L1 + 2.45);
 
   // ---- first-floor bathrooms: the family one (door from the lobby) and the en-suite north of it (door from the bedroom)
   const machine = (F, dryer) => {
@@ -256,7 +260,7 @@ export function buildFurniture(B, M) {
   };
   // family bathroom: shower in the north-east corner, toilet by the north wall, a wide vanity in the south-west corner
   shower(1.9, 2.7, 2.2, 3.0, L1, 3.0);
-  toilet(at(1.0, 2.5, L1, S));
+  toilet(at(0.637, 2.645, L1, Math.atan2(2.7, -1.7)));   // back to the short diagonal wall
   { const F = at(0.9, 4.08, L1, N), w = 1.3;
     cabinet(F, M, w, 0.42, 0.25, 0.8, M.woodLight, 3, M.steel);
     F.rbox(M.whiteGloss, -w / 2 - 0.01, w / 2 + 0.01, -0.235, 0.215, 0.8, 0.84, 0.012);
@@ -264,7 +268,7 @@ export function buildFurniture(B, M) {
     F.cyl(M.chrome, 0, 0.175, 0.84, 1.08, 0.012, 8); F.beam(M.chrome, [0, 0.175, 1.08], [0, 0.03, 1.06], 0.02, 0.02);
     F.cyl(M.whiteGloss, 0.48, 0.05, 0.84, 0.96, 0.03, 10); F.cyl(M.chrome, 0.48, 0.05, 0.96, 0.99, 0.012, 6);   // soap
     for (let i = 0; i < 3; i++) F.rbox(i % 2 ? M.fabricTeal : M.fabricWhite, -0.58, -0.36, -0.12, 0.12, 0.84 + i * 0.05, 0.89 + i * 0.05, 0.02); }
-  mirror(0.9, 4.295, L1 + 1.55, 1.0, 0.75, 0, -1);
+  roundMirror(0.9, 4.3, L1 + 1.55, 0.36, 0, -1);
   B.rug(M.fabricTeal, 1.15, 1.8, 3.1, 3.55, L1 + 0.012);
   B.beam(M.chrome, [0.212, 3.0, L1 + 1.7], [0.212, 3.1, L1 + 1.7], 0.03, 0.03); B.box(0.215, 0.25, 2.92, 3.18, L1 + 1.1, L1 + 1.7, M.fabricWhite);   // towel on a hook
   // en-suite: shower in the south-east corner, toilet on the south wall, basin on a cabinet against the diagonal wall
@@ -272,13 +276,9 @@ export function buildFurniture(B, M) {
   toilet(at(1.4, 1.8, L1, N));
   { const DG = Math.hypot(1.7, 2.7), nx = 2.7 / DG, ny = 1.7 / DG, yawD = Math.atan2(2.7, -1.7);
     const dW = (t, off) => [1.811 - (1.7 / DG) * t + nx * off, 0.2 + (2.7 / DG) * t + ny * off];   // t from the north end of the diagonal wall, off into the room
-    const bp = dW(0.82, 0.22), mp = dW(0.82, 0);
+    const bp = dW(0.58, 0.22), mp = dW(0.58, 0);
     basin(at(bp[0], bp[1], L1, yawD), 0.6, true);
-    const zc = L1 + 1.5, R = 0.27;
-    B.mirrors.push({ x: mp[0] + nx * 0.014, y: mp[1] + ny * 0.014, z: zc, w: 2 * R, h: 2 * R, nx, ny, round: true });
-    const g = new THREE.CylinderGeometry(R + 0.02, R + 0.02, 0.012, 48);
-    B.mesh(M.black, g, new THREE.Matrix4().compose(P(mp[0] + nx * 0.006, mp[1] + ny * 0.006, zc), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(nx, 0, ny)), new THREE.Vector3(1, 1, 1)));
-    g.dispose(); }
+    roundMirror(mp[0], mp[1], L1 + 1.5, 0.27, nx, ny); }
   B.rug(M.fabricWhite, 2.3, 3.0, 0.55, 1.05, L1 + 0.012);
 
   // ---- hall (first-floor lobby): a reading corner
