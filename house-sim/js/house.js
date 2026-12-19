@@ -378,7 +378,10 @@ export function buildHouse(B, M) {
   // bedroom north wall, mamad walls
   W([-0.6, 6.3], [2.3, 6.3], 0.2, L1, f1, { plus: M.paintBlue, minus: int, cap: int, jamb: int }, [{ s0: 2.05, s1: 2.85, ...d21, swing: 1, hingeEnd: true }]);
   W([2.4, 6.2], [2.4, 9.5], 0.2, L1, f1, { plus: M.paintBlue, minus: M.paintWarm, cap: int, jamb: int });
-  W([2.5, 6.4], [5.7, 6.4], 0.2, L1, f1, { plus: M.paintWarm, minus: int, cap: int, jamb: int }, [{ s0: 0.05, s1: 0.85, ...d21, swing: -1, style: 'steel' }]);
+  // the mamad's north wall steps back at its west end: the steel door stands in a recess half a metre deep and opens outwards
+  W([3.6, 6.4], [5.7, 6.4], 0.2, L1, f1, { plus: M.paintWarm, minus: int, cap: int, jamb: int });
+  W([3.5, 6.3], [3.5, 7.0], 0.2, L1, f1, { plus: int, minus: M.paintWarm, cap: int, jamb: int });
+  W([2.5, 6.9], [3.4, 6.9], 0.2, L1, f1, { plus: M.paintWarm, minus: int, cap: int, jamb: int }, [{ s0: 0.05, s1: 0.85, ...d21, swing: -1, style: 'steel' }]);
   // tiled floors: bathroom + laundry
   B.prism([[0.2, 2.7], [0.2, 4.3], [2.7, 4.3], [2.7, 0.2], [1.85, 0.2]], L1, L1 + 0.006, { top: M.bathTile, bottom: null, side: null });
 
@@ -668,7 +671,7 @@ export function buildHouse(B, M) {
   room('חדר רחצה', 0, 2.7, 2.15, 4.35, L1);
   room('לובי', -0.6, 3.04, 4.35, 6.3, L1);
   room('חדר ירדן', -1.0, 2.3, 6.3, 9.7, L1);
-  room('חדר איתן', 2.5, 6.0, 6.4, 9.7, L1);
+  room('חדר איתן', 2.5, 6.0, 6.9, 9.7, L1); room('חדר איתן', 3.5, 6.0, 6.4, 6.9, L1);
   room('חדר הורים', 2.8, 6.4, 0, 4.4, L2);
   room('מבואת עליית הגג', 2.75, 3.95, 4.4, 6.5, L2);
   room('שירותי הורים', -0.6, 2.75, 0, 4.4, L2);
