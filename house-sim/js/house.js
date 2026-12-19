@@ -360,7 +360,7 @@ export function buildHouse(B, M) {
   W([-0.8, 6.3], [-0.6, 6.3], 0.2, f0, f1, E);
   W([-0.5, 6.2], [-0.5, 4.2], 0.2, f0, f1, E, [{ s0: 0.55, s1: 1.1, ...wz(0.75, 1.75), kind: 'window', panes: 1 }]);
   W([-0.4, 4.3], [0.2, 4.3], 0.2, f0, f1, { ...E, capB: M.wallTile });
-  W([0.1, 4.2], [0.1, 2.7], 0.2, f0, f1, { ...E, plus: M.wallTile }, [{ s0: 0.3, s1: 1.0, ...wz(1.15, 1.15), kind: 'frost' }]);
+  W([0.1, 4.2], [0.1, 2.7], 0.2, f0, f1, { ...E, plus: M.wallTile }, [{ s0: 0.3, s1: 1.0, ...wz(1.15, 1.15), kind: 'window' }]);
   W(dA, dB, 0.2, f0, f1, { ...E, plus: M.wallTile }, [{ s0: 1.55, s1: 1.95, ...wz(1.5, 0.5), kind: 'frost' }]);   // a small high window, clear of the toilet
 
   const TI = { plus: M.wallTile, minus: int, cap: int, jamb: int };
