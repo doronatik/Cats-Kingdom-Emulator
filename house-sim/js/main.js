@@ -174,7 +174,7 @@ const makeMirrors = (B, scene) => (B.mirrors || []).map((m) => {
 useWorld(buildWorld({ makeMaterials, Builder, buildHouse, buildSite, buildFurniture, buildNeighbor, buildCats, ceilingAt }));
 const player = new Player(B.colliders, B.floors, ceilAt);
 const SPOTS = {
-  gate: [-3.0, 1.9, ZB, -100, 4],
+  gate: [-2.6, 1.0, ZB, -110, 2],
   living: [2.3, 5.3, 0, -70, -3],
   kitchen: [2.1, 7.0, 0, -110, -8],
   first: [1.9, 5.3, L1, 90, -4],
