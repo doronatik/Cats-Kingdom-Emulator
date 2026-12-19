@@ -157,7 +157,6 @@ export function buildFurniture(B, M) {
   // ---- living room
   sofa(at(4.4, 1.25, 0, S), M, 2.35, M.fabricGrey, [M.fabricMustard, M.fabricBlue]);
   rockingChair(at(2.75, 1.7, 0, 2.4), M, M.fabricGrey, M.oak);
-  B.rug(M.rug1, 3.15, 5.65, 1.8, 3.65, 0.012);
   { // two round coffee tables: oak, and a smaller black one
     const F = at(4.2, 2.65, 0);
     F.lathe(M.oak, [[0.001, 0.37], [0.435, 0.37], [0.45, 0.38], [0.45, 0.4], [0.44, 0.41], [0.001, 0.41]], 0, 0, 0, 48);
@@ -340,10 +339,23 @@ export function buildFurniture(B, M) {
   }
   B.collide(1.42, 2.0, 7.75, 8.62, 0, 0.4); // the cat eating by the fridge (model in cats.js)
   // ---- guest WC
-  toilet(at(0.68, 9.15, 0, N));
-  { const F = at(0.4, 8.25, 0, E); basin(F, 0.36, false); F.cyl(M.chrome, 0, 0.1, 0.4, 0.8, 0.02, 8); }
-  mirror(0.205, 8.25, 1.5, 0.36, 0.55, 1, 0);
+  toilet(at(0.72, 9.15, 0, N));
+  // small wall-hung hand basin on the west wall, clear of the door leaf
+  { const F = at(0.345, 8.62, 0, E);
+    F.rbox(M.whiteGloss, -0.16, 0.16, -0.155, 0.143, 0.79, 0.83, 0.012, 2);
+    vessel(F, 0, -0.035, 0.83, 0.105, 0.85);
+    F.cyl(M.chrome, 0, 0.06, 0.45, 0.79, 0.018, 8);
+    F.collide(-0.16, 0.16, -0.155, 0.143, 0.3, 0.9); }
+  mirror(0.205, 8.53, 1.5, 0.22, 0.5, 1, 0);
   B.box(1.08, 1.1, 8.3, 8.6, 0.95, 0.97, M.chrome); B.box(1.075, 1.095, 8.33, 8.57, 0.6, 0.96, M.fabricWhite);
+  // service-closet room: floor-to-ceiling grey closets on the west wall, lower and upper doors with small knobs at the split
+  { const F = at(0.35, 7.4, 0, E), d = 0.3, zs = 1.25, zt = 2.5;
+    cabinet(F, M, 0.8, d, 0, zs, M.closetGrey, 2, null);
+    cabinet(F, M, 0.8, d, zs, zt, M.closetGrey, 2, null, { collide: false });
+    F.box(M.closetGrey, -0.4, 0.4, -d / 2 - 0.02, d / 2, zt, 2.85);
+    for (const x of [-0.045, 0.045]) for (const z of [zs - 0.07, zs + 0.07]) {
+      F.limb(M.steel, [x, -d / 2 - 0.02, z], [x, -d / 2 - 0.036, z], 0.005, 0.005, 6); F.sphere(M.steel, x, -d / 2 - 0.04, z, 0.013, 1, 0.8, 1, 10); }
+    F.collide(-0.4, 0.4, -d / 2 - 0.02, d / 2, 0, 2.85); }
   B.cyl(M.whiteGloss, 0.95, 9.38, 0, 0.3, 0.07, 10);
 
   // =========================================================== FIRST FLOOR

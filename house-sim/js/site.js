@@ -113,8 +113,8 @@ export function buildSite(B, M) {
   });
 
   // paved terrace under the east pergola + paths
-  B.box(6.4, 8.75, -0.3, 4.9, -0.3, ZA + 0.025, M.patioTile, { bottom: false });
-  B.floor(6.4, 8.75, -0.3, 4.9, ZA + 0.025);
+  B.box(6.4, 9.75, -0.3, 4.9, -0.3, ZA + 0.025, M.patioTile, { bottom: false });
+  B.floor(6.4, 9.75, -0.3, 4.9, ZA + 0.025);
   B.box(2.4, 6.4, -1.55, -0.35, -0.3, ZA + 0.02, M.patioTile, { bottom: false });
   B.box(6.4, 7.5, -1.55, -0.3, -0.3, ZA + 0.02, M.patioTile, { bottom: false });
   for (let i = 0; i < 5; i++) B.box(6.55, 7.25, 5.25 + i * 0.85, 5.85 + i * 0.85, -0.3, ZA + 0.02, M.patioTile, { bottom: false });
@@ -140,12 +140,38 @@ export function buildSite(B, M) {
   plant(frame(B, -0.4, 3.65, ZB), M, 1.25, 'tree');
   B.box(-0.03, 0, 4.25, 4.4, 1.6, 1.75, M.lampShade);
 
-  // wooden pergola on the east terrace (+2.95)
-  for (const y of [0.1, 2.35, 4.6]) { B.box(8.3, 8.42, y - 0.06, y + 0.06, ZA, 2.72, wood); B.collide(8.3, 8.42, y - 0.06, y + 0.06, -1, 2.72, true); }
-  B.box(8.28, 8.44, -0.3, 4.95, 2.62, 2.8, wood);
+  // wooden pergola on the east terrace (+2.95): no posts - it hangs off the house, its outer beam held by diagonal iron
+  // ties that come down from anchor plates high on the east wall
+  B.box(9.3, 9.46, -0.3, 4.95, 2.62, 2.8, wood);
   B.box(6.4, 6.46, -0.1, 4.7, 2.62, 2.8, wood);
-  for (let y = -0.15; y < 4.85; y += 0.42) B.box(6.4, 8.8, y - 0.03, y + 0.03, 2.8, 2.95, wood);
-  for (let x = 6.7; x < 8.7; x += 0.5) B.box(x - 0.02, x + 0.02, -0.3, 4.95, 2.95, 2.99, wood);
+  for (let y = -0.15; y < 4.85; y += 0.42) B.box(6.4, 9.8, y - 0.03, y + 0.03, 2.8, 2.95, wood);
+  for (let x = 6.9; x < 9.7; x += 0.5) B.box(x - 0.02, x + 0.02, -0.3, 4.95, 2.95, 2.99, wood);
+  { const F = frame(B, 0, 0, 0, 0);
+    for (const y of [0.48, 1.74, 3.0, 4.26]) {
+      F.beam(M.iron, [6.42, y, 4.75], [9.38, y, 2.84], 0.03, 0.03);
+      F.box(M.iron, 6.4, 6.415, y - 0.05, y + 0.05, 4.66, 4.84); F.box(M.iron, 6.41, 6.46, y - 0.02, y + 0.02, 4.71, 4.79);
+      for (const z of [4.69, 4.81]) F.sphere(M.steel, 6.417, y, z, 0.008, 1, 1, 1, 6);
+      F.box(M.iron, 9.33, 9.43, y - 0.025, y + 0.025, 2.8, 2.87);
+    }
+    // festoon lights: two strings crossing in an X under the pergola; from the wall end of one of them the string
+    // runs on across the lawn to the tree in the south-east corner of the garden and is tied round its trunk
+    const zt = 2.6;
+    const string = (a, b, sag, first = 0.5) => {
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(4, Math.round(L / 0.5));
+      const pt = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t - 4 * sag * t * (1 - t)];
+      F.tube(M.blackMetal, Array.from({ length: n + 1 }, (_, i) => pt(i / n)), 0.004, 5);
+      for (let d = first * 0.36; d < L - 0.12; d += 0.36) {
+        const [x, y, z] = pt(d / L);
+        F.cyl(M.blackMetal, x, y, z - 0.04, z + 0.003, 0.011, 8);
+        F.sphere(M.bulb, x, y, z - 0.064, 0.027, 1, 1, 1.15, 8);
+      }
+      for (const q of [a, b]) F.sphere(M.blackMetal, q[0], q[1], q[2], 0.012, 1, 1, 1, 6);
+    };
+    const nw = [6.47, -0.02, zt], sw = [6.47, 4.62, zt], ne = [9.29, -0.15, zt], se = [9.29, 4.8, zt];
+    string(nw, se, 0.26); string(ne, sw, 0.19, 1);
+    const tx = 9.75, ty = 8.1, tz = ZA + 1.8, k = Math.hypot(tx - sw[0], ty - sw[1]);
+    string(sw, [tx - (tx - sw[0]) / k * 0.2, ty - (ty - sw[1]) / k * 0.2, tz], 0.16);
+    const g = new THREE.TorusGeometry(0.2, 0.005, 5, 20); g.rotateX(Math.PI / 2); F.geo(M.blackMetal, g, tx, ty, tz, 0, 1, 1, 1, true); g.dispose(); }
 
   // outdoor dining set + lounge under the pergola
   { const F = frame(B, 7.45, 1.25, ZA + 0.025, 0);

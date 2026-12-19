@@ -123,6 +123,7 @@ function fit(B, M, a, u, rot, t, o) {
         B.collideO(c[0], c[1], p1 - p0, 0.08, o.z0, o.z1, rot, true);
       }
     }
+    if (o.noLeaf) return;   // a cased opening: frame only
     // dynamic leaf
     const hingeAtEnd = !!o.hingeEnd;
     const hs = hingeAtEnd ? ls1 : ls0;
@@ -208,7 +209,10 @@ export function buildHouse(B, M) {
 
   // interior: kitchen / WC partition, WC door wall
   W([1.2, 6.95], [1.2, 9.5], 0.2, 0, g1, I);
-  W([0.2, 7.85], [1.1, 7.85], 0.1, 0, g1, I, [{ s0: 0.05, s1: 0.85, z0: 0, z1: 2.1, kind: 'door', swing: -1 }]);
+  // service-closet room off the entrance hall: a cased opening (white frame, no leaf) right at the corner of the kitchen partition
+  W([0.2, 6.95], [1.1, 6.95], 0.1, 0, g1, I, [{ s0: 0.14, s1: 0.88, z0: 0, z1: 2.1, kind: 'door', noLeaf: true }]);
+  // the WC door is inside, at its far end: opens into the WC, hinged on the right (west)
+  W([0.2, 7.85], [1.1, 7.85], 0.1, 0, g1, I, [{ s0: 0.27, s1: 0.87, z0: 0, z1: 2.1, kind: 'door', swing: 1, max: 1.57 }]);
   // WC wall tiles (wainscot) + floor
   B.box(0.2, 1.1, 7.9, 9.5, 0, 0.006, M.bathTile, { bottom: false });
 
@@ -666,7 +670,7 @@ export function buildHouse(B, M) {
   room('פינת אוכל', 0, 2.4, 0, 4.4, 0);
   room('מבואת כניסה', 0, 3.3, 4.4, 6.95, 0);
   room('שירותי אורחים', 0.2, 1.1, 7.9, 9.5, 0);
-  room('מבואת שירותים', 0.2, 1.1, 6.95, 7.9, 0);
+  room('ארונות שירות', 0.2, 1.1, 7.0, 7.9, 0);
   room('מטבח', 1.3, 6.0, 6.3, 9.7, 0);
   room('מזווה', 4.54, 6.0, 4.5, 6.3, 0);
   room('חדר מדרגות', 3.04, 6.2, 4.4, 6.3, 0);

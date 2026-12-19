@@ -591,6 +591,7 @@ export function makeMaterials(renderer) {
   M.white = std({ color: 0xf5f4f0, roughness: 0.5 });
   M.whiteGloss = std({ color: 0xfbfbfb, roughness: 0.12, metalness: 0.0 });
   M.cabinet = std({ color: 0xe9e6df, roughness: 0.45 });
+  M.closetGrey = std({ color: 0xb4b6b7, roughness: 0.5 });        // service closets
   M.cabinetDark = std({ color: 0x39424a, roughness: 0.5 });
   M.counter = std({ map: T(noiseTex(256, 81, 0xe9dfc9, 0.1, 0.14, [64, 128])), roughness: 0.28 }, { uvScale: 0.6 });   // cream stone
   M.marble = std({ map: T(noiseTex(512, 82, 0xeeeae4, 0.16, 0.03, [3, 6, 12, 24])), roughness: 0.15 }, { uvScale: 1.5 });
