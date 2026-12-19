@@ -350,7 +350,7 @@ export function buildHouse(B, M) {
     { s0: 0.15, s1: 0.95, z0: L1, z1: L1 + 2.1, kind: 'door', frame: M.alu, style: 'glass', swing: -1, max: 1.05 },   // opens out onto the laundry hideaway, as far as its screen allows
     { s0: 2.15, s1: 3.15, ...wz(1.0, 1.3), kind: 'window' },
   ]);
-  W([6.3, 0.2], [6.3, 4.4], 0.2, f0, f1, E, [{ s0: 2.4, s1: 3.4, ...wz(1.0, 1.3), kind: 'window' }]);
+  W([6.3, 0.2], [6.3, 4.4], 0.2, f0, f1, E, [{ s0: 1.65, s1: 2.65, ...wz(1.0, 1.3), kind: 'window' }]);   // moved north so that half of it is clear of the wardrobe
   W([5.85, 6.3], [5.85, 9.7], 0.3, f0, f1, { ...E, capA: int, plus: M.paintWarm }, [{ s0: 1.4, s1: 2.4, ...wz(1.0, 1.0), kind: 'window', panes: 1, frame: M.steel }]);
   W([5.7, 9.6], [-0.8, 9.6], 0.2, f0, f1, E);
   W([-0.9, 9.7], [-0.9, 6.2], 0.2, f0, f1, E, [
@@ -446,7 +446,7 @@ export function buildHouse(B, M) {
   // wall between the stair and the terrace (H = 1.80 under the roof) with the terrace door
   W([6.2, 6.4], [3.35, 6.4], 0.2, a0, U(6.5) - 0.02, E);
   W([2.55, 6.4], [2.3, 6.4], 0.2, a0, U(6.5) - 0.02, E);
-  B.doors.push({ x: 3.35, y: 6.4, z: L2 + 0.005, w: 0.79, h: 1.6, a0: Math.PI, swing: -1, style: 'glass', cx: 2.95, cy: 6.4 }); // opens out to the terrace, clear of the stair head
+  B.doors.push({ x: 2.555, y: 6.4, z: L2 + 0.005, w: 0.79, h: 1.6, a0: 0, swing: 1, style: 'wood', cx: 2.95, cy: 6.4 }); // a wooden door; opens out onto the terrace, hinged on the right (west)
   B.box(2.55, 3.35, 6.3, 6.5, L2 + 1.62, U(6.5) - 0.02, ext);
   // wall between the west attic and the terrace, continuing as a parapet
   B.panel([2.4, 6.5], [2.4, 7.9], 0.2, [[0, a0], [1.4, a0], [1.4, U(7.9)], [0, U(6.5)]], { plus: int, minus: ext, edge: ext });

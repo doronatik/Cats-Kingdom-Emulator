@@ -22,8 +22,8 @@ export function buildFurniture(B, M) {
     g.dispose();
   };
   // cube shelving unit ("kaveret"): cols x rows open cells holding books, boxes and a plant or two
-  const cubes = (F, cols, rows, m = M.woodLight, seed = 0) => {
-    const t = 0.036, c = 0.335, dv = 0.016, w = 2 * t + cols * c + (cols - 1) * dv, h = 2 * t + rows * c + (rows - 1) * dv, d = 0.39;
+  const cubes = (F, cols, rows, m = M.woodLight, seed = 0, d = 0.39) => {
+    const t = 0.036, c = 0.335, dv = 0.016, w = 2 * t + cols * c + (cols - 1) * dv, h = 2 * t + rows * c + (rows - 1) * dv;
     F.box(m, -w / 2, -w / 2 + t, -d / 2, d / 2, 0, h); F.box(m, w / 2 - t, w / 2, -d / 2, d / 2, 0, h);
     F.box(m, -w / 2 + t, w / 2 - t, -d / 2, d / 2, 0, t); F.box(m, -w / 2 + t, w / 2 - t, -d / 2, d / 2, h - t, h);
     for (let i = 1; i < cols; i++) { const p = t + i * (c + dv) - dv; F.box(m, -w / 2 + p, -w / 2 + p + dv, -d / 2, d / 2, t, h - t); }
@@ -230,6 +230,13 @@ export function buildFurniture(B, M) {
   nightstand(at(4.33, 0.45, L1, S), M);
   B.rug(M.rug3, 3.0, 4.5, 2.45, 3.6, L1 + 0.012);
   cabinet(at(5.9, 3.39, L1, W), M, 2.0, 0.6, 0, 2.4, M.white, 4, M.steel);   // wardrobe against the east wall, south of the bed
+  { const F = at(4.4, 4.02, L1, S);   // desk on the south wall, left of the door; clear of the wardrobe doors and of the room door
+    F.box(M.woodLight, -0.6, 0.6, -0.28, 0.28, 0.72, 0.75);
+    for (const [x, y] of [[-0.56, -0.24], [0.56, -0.24], [-0.56, 0.24], [0.56, 0.24]]) F.box(M.woodLight, x - 0.02, x + 0.02, y - 0.02, y + 0.02, 0, 0.72);
+    F.box(M.alu, -0.18, 0.18, -0.12, 0.1, 0.75, 0.765); F.box(M.screenOn, -0.18, 0.18, -0.15, -0.14, 0.78, 1.0); F.box(M.alu, -0.185, 0.185, -0.16, -0.15, 0.765, 1.005);
+    tableLamp(F.sub(-0.45, -0.12, 0.75), M); F.collide(-0.6, 0.6, -0.28, 0.28, 0, 0.75); }
+  chair(at(4.4, 3.5, L1, S), M, M.fabricRose, M.woodLight);
+  cubes(at(4.4, 4.15, L1 + 1.3, N), 3, 2, M.woodLight, 5, 0.3);   // storage cubes on the wall above the desk
   mirror(2.805, 2.9, L1 + 1.3, 0.6, 1.5, 1, 0);   // full-length mirror on the west wall
   rod(3.6, 0.26, 5.1, 0.26, L1 + 2.45); curtain(3.62, 0.26, 3.85, 0.26, L1 + 0.5, L1 + 2.45); curtain(4.85, 0.26, 5.08, 0.26, L1 + 0.5, L1 + 2.45);
 

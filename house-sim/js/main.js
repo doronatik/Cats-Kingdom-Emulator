@@ -143,7 +143,7 @@ const makeDoors = (B, M, scene) => B.doors.map((d) => {
     const gl = add(new THREE.BoxGeometry(w - 0.14, h - 0.14, 0.01), M.glass, w / 2, h / 2, 0); gl.castShadow = false;
     add(new THREE.BoxGeometry(0.02, 0.14, 0.09), M.steel, w - 0.06, Math.min(1.05, h * 0.5), 0);
   } else {
-    const mat = d.style === 'entrance' ? M.woodDark : d.style === 'steel' ? M.paintGrey : M.white;
+    const wd = d.style === 'wood', mat = d.style === 'entrance' ? M.woodDark : d.style === 'steel' ? M.paintGrey : wd ? M.wood : M.white;
     add(new THREE.BoxGeometry(w, h, 0.045), mat, w / 2, h / 2, 0);
     if (d.style === 'entrance') {
       for (let i = 1; i < 5; i++) add(new THREE.BoxGeometry(w - 0.16, 0.012, 0.052), M.black, w / 2, (h * i) / 5, 0);
@@ -152,9 +152,9 @@ const makeDoors = (B, M, scene) => B.doors.map((d) => {
       add(new THREE.BoxGeometry(0.16, 0.03, 0.1), M.steel, w - 0.14, 1.05, 0);
       add(new THREE.BoxGeometry(w - 0.1, 0.05, 0.06), M.alu, w / 2, h - 0.2, 0); add(new THREE.BoxGeometry(w - 0.1, 0.05, 0.06), M.alu, w / 2, 0.2, 0);
     } else {
-      add(new THREE.BoxGeometry(w - 0.2, h * 0.38, 0.05), M.aluWhite, w / 2, h * 0.72, 0);
-      add(new THREE.BoxGeometry(w - 0.2, h * 0.38, 0.05), M.aluWhite, w / 2, h * 0.26, 0);
-      add(new THREE.BoxGeometry(0.13, 0.022, 0.11), M.steel, w - 0.1, 1.02, 0);
+      add(new THREE.BoxGeometry(w - 0.2, h * 0.38, 0.05), wd ? M.woodDark : M.aluWhite, w / 2, h * 0.72, 0);
+      add(new THREE.BoxGeometry(w - 0.2, h * 0.38, 0.05), wd ? M.woodDark : M.aluWhite, w / 2, h * 0.26, 0);
+      add(new THREE.BoxGeometry(0.13, 0.022, 0.11), M.steel, w - 0.1, Math.min(1.02, h * 0.62), 0);
     }
   }
   scene.add(g);
