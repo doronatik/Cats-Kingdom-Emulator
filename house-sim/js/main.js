@@ -464,19 +464,21 @@ function tick() {
     const free = [];
     for (const pl of lampPool) { const e = top.find((q) => q.l === pl.userData.lamp); if (e) e.pl = pl; else free.push(pl); }
     free.sort((a, b) => b.intensity - a.intensity);   // re-use the darkest first
+    for (const pl of free) pl.userData.target = 0;
     for (const e of top) if (!e.pl) {
+      // a light moves to a new lamp only once it has faded out where it was; until then the newcomer simply waits
+      if (!free.length || free[free.length - 1].intensity > 0.06) continue;
       const pl = free.pop(); e.pl = pl; pl.userData.lamp = e.l; pl.intensity = 0;
       pl.position.copy(P(e.l.x, e.l.y, e.l.z - (e.l.kind === 'spot' || e.l.kind === 'flush' || e.l.kind === 'ring' ? 0.25 : 0.75)));
     }
-    for (const pl of free) pl.userData.target = 0;
-    for (const e of top) e.pl.userData.target = 5.5 * e.l.power * t.lamp * Math.max(0, Math.min(1, (13 - e.d) / 5)) * Math.max(0, Math.min(1, (cut - e.d) / 1.5));
+    for (const e of top) if (e.pl) e.pl.userData.target = 5.5 * e.l.power * t.lamp * Math.max(0, Math.min(1, (13 - e.d) / 5)) * Math.max(0, Math.min(1, (cut - e.d) / 1.0));
   }
   if (frame % 6 === 1) {
     $('room').textContent = drone ? 'רחפן' : whereAmI();
     $('floor').textContent = drone ? `גובה ${Math.max(0, drone.z + 0.65).toFixed(1)} מ'` : floorName();
     if (!$('mapwrap').classList.contains('hidden')) drawMap();
   }
-  for (const pl of lampPool) pl.intensity += ((pl.userData.target || 0) - pl.intensity) * Math.min(1, dt * 4);
+  for (const pl of lampPool) { const tg = pl.userData.target || 0; pl.intensity += (tg - pl.intensity) * Math.min(1, dt * (tg < pl.intensity ? 6 : 4)); if (tg === 0 && pl.intensity < 0.06) pl.intensity = 0; }
 
   // eye adaptation: brighter exposure indoors
   const inside = !drone && player.x > -1 && player.x < 6.4 && player.y > 0 && player.y < 9.7 && !(player.feet > L2 - 0.6 && player.x > 2.4 && player.y > 6.4) && !(player.feet < 1 && player.x < 0);
