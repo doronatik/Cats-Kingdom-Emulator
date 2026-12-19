@@ -14,6 +14,22 @@ export function buildFurniture(B, M) {
     B.picture(M.woodDark, x + nx * 0.004, y + ny * 0.004, z, w + 0.07, h + 0.07, nx, ny);
   };
   const at = (x, y, z = 0, yaw = 0) => frame(B, x, y, z, yaw);
+  // cube shelving unit ("kaveret"): cols x rows open cells holding books, boxes and a plant or two
+  const cubes = (F, cols, rows, m = M.woodLight, seed = 0) => {
+    const t = 0.036, c = 0.335, dv = 0.016, w = 2 * t + cols * c + (cols - 1) * dv, h = 2 * t + rows * c + (rows - 1) * dv, d = 0.39;
+    F.box(m, -w / 2, -w / 2 + t, -d / 2, d / 2, 0, h); F.box(m, w / 2 - t, w / 2, -d / 2, d / 2, 0, h);
+    F.box(m, -w / 2 + t, w / 2 - t, -d / 2, d / 2, 0, t); F.box(m, -w / 2 + t, w / 2 - t, -d / 2, d / 2, h - t, h);
+    for (let i = 1; i < cols; i++) { const p = t + i * (c + dv) - dv; F.box(m, -w / 2 + p, -w / 2 + p + dv, -d / 2, d / 2, t, h - t); }
+    for (let i = 1; i < rows; i++) { const p = t + i * (c + dv) - dv; F.box(m, -w / 2 + t, w / 2 - t, -d / 2 + 0.001, d / 2 - 0.001, p, p + dv); }
+    for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) {
+      const x0 = -w / 2 + t + j * (c + dv) + 0.006, x1 = x0 + c - 0.012, z = t + i * (c + dv), k = i * cols + j + seed, q = k % 16;
+      if (q === 1 || q === 14) { F.box(q === 1 ? M.fabricBeige : M.fabricGrey, x0 + 0.01, x1 - 0.01, -d / 2 + 0.02, d / 2 - 0.03, z, z + c - 0.05); F.box(M.woodDark, (x0 + x1) / 2 - 0.05, (x0 + x1) / 2 + 0.05, -d / 2 + 0.012, -d / 2 + 0.02, z + c - 0.13, z + c - 0.11); }
+      else if (q === 7 || q === 12) plant(F.sub((x0 + x1) / 2, 0, z), M, 0.26, 'small');
+      else if (q === 10) { for (let b = 0; b < 4; b++) F.box(M.books[(b * 3 + 1) % M.books.length], x0 + 0.03, x1 - 0.05, -0.1, 0.09, z + b * 0.035, z + b * 0.035 + 0.032); }
+      else books(F, M, x0, x1 - ((k * 7) % 3) * 0.05, 0.03, z, 0.2, 3 + k * 4);
+    }
+    F.collide(-w / 2, w / 2, -d / 2, d / 2, 0, h);
+  };
 
   // folded curtain panel between two plan points
   const curtain = (x0, y0, x1, y1, z0, z1, mat = M.curtain) => {
@@ -267,21 +283,7 @@ export function buildFurniture(B, M) {
 
   // ---- hall (first-floor lobby): a reading corner
   plant(at(1.1, 6.05, L1), M, 1.1, 'snake');
-  { // light-brown cube shelving ("kaveret", 4 x 4) with books on the north wall
-    const N4 = 4, t = 0.036, c = 0.335, dv = 0.016, w = 2 * t + N4 * c + (N4 - 1) * dv, h = w, d = 0.39, m = M.woodLight;
-    const F = at(1.0, 4.6, L1, S);
-    F.box(m, -w / 2, -w / 2 + t, -d / 2, d / 2, 0, h); F.box(m, w / 2 - t, w / 2, -d / 2, d / 2, 0, h);
-    F.box(m, -w / 2 + t, w / 2 - t, -d / 2, d / 2, 0, t); F.box(m, -w / 2 + t, w / 2 - t, -d / 2, d / 2, h - t, h);
-    for (let i = 1; i < N4; i++) { const p = t + i * (c + dv) - dv;
-      F.box(m, -w / 2 + p, -w / 2 + p + dv, -d / 2, d / 2, t, h - t); F.box(m, -w / 2 + t, w / 2 - t, -d / 2 + 0.001, d / 2 - 0.001, p, p + dv); }
-    for (let i = 0; i < N4; i++) for (let j = 0; j < N4; j++) {
-      const x0 = -w / 2 + t + j * (c + dv) + 0.006, x1 = x0 + c - 0.012, z = t + i * (c + dv), k = i * N4 + j;
-      if (k === 1 || k === 14) { F.box(k === 1 ? M.fabricBeige : M.fabricGrey, x0 + 0.01, x1 - 0.01, -d / 2 + 0.02, d / 2 - 0.03, z, z + c - 0.05); F.box(M.woodDark, (x0 + x1) / 2 - 0.05, (x0 + x1) / 2 + 0.05, -d / 2 + 0.012, -d / 2 + 0.02, z + c - 0.13, z + c - 0.11); }
-      else if (k === 7 || k === 12) plant(F.sub((x0 + x1) / 2, 0, z), M, 0.26, 'small');
-      else if (k === 10) { for (let b = 0; b < 4; b++) F.box(M.books[(b * 3 + 1) % M.books.length], x0 + 0.03, x1 - 0.05, -0.1, 0.09, z + b * 0.035, z + b * 0.035 + 0.032); }
-      else books(F, M, x0, x1 - ((k * 7) % 3) * 0.05, 0.03, z, 0.2, 3 + k * 4);
-    }
-    F.collide(-w / 2, w / 2, -d / 2, d / 2, 0, h); }
+  cubes(at(0.335, 4.6, L1, S), 4, 4);   // light-brown cube shelving ("kaveret", 4 x 4) with books on the north wall, pushed up to the west wall
   B.rug(M.rug1, 0.5, 2.6, 4.85, 6.0, L1 + 0.012);
   frameArt(M.art1, 1.0, 6.195, L1 + 1.55, 0.6, 0.45, 0, -1, M.woodLight);
   frameArt(M.art3, 0.45, 6.195, L1 + 1.55, 0.3, 0.45, 0, -1, M.woodLight);
@@ -296,23 +298,22 @@ export function buildFurniture(B, M) {
     F.collide(-0.65, 0.65, -0.28, 0.28, 0, 0.75); }
   chair(at(1.49, 8.15, L1, E), M, M.fabricMustard, M.woodLight);
   cabinet(at(0.12, 6.65, L1, S), M, 1.8, 0.5, 0, 2.3, M.white, 4, M.steel);   // wardrobe on the north wall, 50 cm from the foot of the bed
-  bookshelf(at(1.0, 9.36, L1, N), M, 1.3, 1.5, 0.28, M.white, 4, 5);
   B.rug(M.rug2, 0.35, 1.4, 7.3, 8.8, L1 + 0.012);
-  { const F = at(0.7, 8.75, L1); F.sphere(M.fabricMustard, 0, 0, 0.2, 0.36, 1, 1, 0.65); F.sphere(M.fabricMustard, 0, 0.1, 0.4, 0.26, 1, 0.8, 0.7); F.collide(-0.3, 0.3, -0.3, 0.3, 0, 0.5); }
   frameArt(M.art2, -0.24, 9.495, L1 + 1.6, 0.7, 0.5, 0, -1, M.white);
   rod(-0.76, 7.1, -0.76, 9.1, L1 + 2.45); curtain(-0.76, 7.12, -0.76, 7.38, L1 + 0.6, L1 + 2.45, M.curtain); curtain(-0.76, 8.87, -0.76, 9.08, L1 + 0.6, L1 + 2.45, M.curtain);
 
-  // ---- mamad (protected room) used as a study / guest room
-  sofa(at(3.8, 9.0, L1, N), M, 2.0, M.fabricTeal, [M.fabricWhite, M.fabricMustard]);
-  { const F = at(5.38, 7.5, L1, E);
-    F.box(M.wood, -0.7, 0.7, -0.3, 0.3, 0.72, 0.75); for (const x of [-0.66, 0.66]) F.box(M.iron, x - 0.015, x + 0.015, -0.27, 0.27, 0, 0.72);
-    F.box(M.alu, -0.2, 0.2, -0.05, 0.2, 0.75, 0.765); F.beam(M.alu, [-0.2, 0.2, 0.76], [-0.2, 0.3, 1.0], 0.01, 0.01); F.box(M.screenOn, -0.2, 0.2, 0.22, 0.23, 0.78, 1.02);
-    books(F, M, -0.65, -0.35, 0.1, 0.75, 0.16, 6); F.collide(-0.7, 0.7, -0.3, 0.3, 0, 0.75); }
-  chair(at(4.8, 7.5, L1, E), M, M.fabricDark, M.iron);
-  bookshelf(at(2.67, 7.9, L1, E), M, 1.4, 2.0, 0.3, M.wood, 5, 7);
-  B.rug(M.rug1, 3.0, 4.9, 7.0, 8.3, L1 + 0.012);
-  B.box(5.6, 5.7, 6.75, 7.05, L1 + 1.9, L1 + 2.3, M.aluWhite);   // filtration unit
-  frameArt(M.art1, 4.3, 9.495, L1 + 1.6, 0.9, 0.6, 0, -1, M.black);
+  // ---- mamad (protected room): a bedroom
+  bed(at(5.09, 8.49, L1, N), M, 1.2, 2.0, M.fabricTeal, M.wood);            // a wide single in the south-east corner, head to the south
+  cabinet(at(5.09, 6.81, L1, S), M, 1.2, 0.6, 0, 2.3, M.white, 2, M.steel);  // wardrobe on the north wall, at the foot of the bed
+  { const F = at(2.79, 8.45, L1, W);                                          // desk on the west wall, facing the bed
+    F.box(M.wood, -0.6, 0.6, -0.28, 0.28, 0.72, 0.75); for (const x of [-0.56, 0.56]) F.box(M.iron, x - 0.015, x + 0.015, -0.25, 0.25, 0, 0.72);
+    F.box(M.alu, -0.2, 0.2, -0.16, 0.08, 0.75, 0.765); F.box(M.screenOn, -0.2, 0.2, -0.19, -0.18, 0.78, 1.02); F.box(M.alu, -0.205, 0.205, -0.2, -0.19, 0.765, 1.025);
+    books(F, M, 0.25, 0.55, -0.14, 0.75, 0.16, 6); tableLamp(F.sub(-0.45, -0.1, 0.75), M); F.collide(-0.6, 0.6, -0.28, 0.28, 0, 0.75); }
+  chair(at(3.32, 8.45, L1, W), M, M.fabricDark, M.iron);
+  cubes(at(3.5, 9.3, L1, N), 2, 4, M.woodLight, 3);                           // storage cubes on the south wall, beside the desk
+  B.rug(M.rug1, 3.3, 4.4, 7.5, 9.1, L1 + 0.012);
+  B.box(5.6, 5.7, 7.2, 7.5, L1 + 1.9, L1 + 2.3, M.aluWhite);   // filtration unit
+  frameArt(M.art1, 5.09, 9.495, L1 + 1.6, 0.9, 0.6, 0, -1, M.black);
 
   // =========================================================== ATTIC
   // ---- north-west room: bathroom with the laundry corner
@@ -388,7 +389,7 @@ export function buildFurniture(B, M) {
   frameArt(M.art2, 6.195, 2.9, L2 + 1.4, 0.9, 0.6, -1, 0, M.woodLight);
   // ---- south attic room: bed along the west wall (head to the south), desk with a monitor at its foot on the north wall, wardrobe to the right
   bed(at(0.1, 6.4, L2, N), M, 0.9, 2.0, M.fabricGreen, M.woodLight);
-  { const F = at(0.25, 4.77, L2, N);
+  { const F = at(1.04, 4.77, L2, N);   // desk on the north wall, up against the wardrobe
     F.box(M.woodLight, -0.6, 0.6, -0.26, 0.26, 0.72, 0.75);
     for (const [x, y] of [[-0.56, -0.22], [0.56, -0.22], [-0.56, 0.22], [0.56, 0.22]]) F.box(M.woodLight, x - 0.02, x + 0.02, y - 0.02, y + 0.02, 0, 0.72);
     F.box(M.black, -0.11, 0.11, -0.22, -0.08, 0.75, 0.762); F.box(M.black, -0.025, 0.025, -0.18, -0.16, 0.76, 0.95);
@@ -396,7 +397,7 @@ export function buildFurniture(B, M) {
     F.box(M.black, -0.2, 0.2, 0.02, 0.15, 0.75, 0.765); F.rbox(M.black, 0.28, 0.34, 0.04, 0.14, 0.75, 0.775, 0.012);
     books(F, M, -0.56, -0.38, -0.12, 0.75, 0.16, 6);
     F.collide(-0.6, 0.6, -0.26, 0.26, 0, 0.75); }
-  chair(at(0.25, 5.2, L2, N), M, M.fabricGrey, M.woodLight);
+  chair(at(1.04, 5.2, L2, N), M, M.fabricGrey, M.woodLight);
   cabinet(at(2.15, 4.75, L2, S), M, 1.0, 0.5, 0, 2.2, M.white, 2, M.steel);   // against the east wall
   bookshelf(at(2.16, 6.95, L2, W), M, 1.0, 0.95, 0.28, M.woodLight, 2, 3);
   B.rug(M.rug2, 0.75, 2.0, 5.45, 6.6, L2 + 0.012);
