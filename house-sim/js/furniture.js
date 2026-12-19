@@ -216,22 +216,7 @@ export function buildFurniture(B, M) {
   rod(3.6, 0.26, 5.1, 0.26, L1 + 2.45); curtain(3.62, 0.26, 3.85, 0.26, L1 + 0.5, L1 + 2.45); curtain(4.85, 0.26, 5.08, 0.26, L1 + 0.5, L1 + 2.45);
   rod(6.15, 2.3, 6.15, 3.9, L1 + 2.45); curtain(6.15, 2.32, 6.15, 2.6, L1 + 0.05, L1 + 2.45); curtain(6.15, 3.6, 6.15, 3.88, L1 + 0.05, L1 + 2.45);
 
-  // ---- bathroom
-  { const x0 = 1.95, x1 = 2.69, y0 = 2.45, y1 = 4.05, z = L1, t = 0.06, h = 0.56;
-    const m = M.whiteGloss;
-    B.box(x0, x1, y0, y0 + t, z, z + h, m); B.box(x0, x1, y1 - t, y1, z, z + h, m); B.box(x0, x0 + t, y0 + t, y1 - t, z, z + h, m); B.box(x1 - t, x1, y0 + t, y1 - t, z, z + h, m);
-    B.box(x0 + t, x1 - t, y0 + t, y1 - t, z, z + 0.12, m);
-    B.box(x0 + t, x1 - t, y0 + t, y1 - t, z + 0.12, z + 0.4, M.water, { bottom: false, px: false, nx: false, plus: false, minus: false });
-    B.collide(x0, x1, y0, y1, z, z + h);
-    B.box(x0 - 0.005, x0 + 0.005, y0, 3.3, z + h, z + 2.0, M.glass);
-    B.cyl(M.chrome, 2.6, 2.3, z + 0.7, z + 0.74, 0.03, 8); B.beam(M.chrome, [2.63, 2.25, z + 1.2], [2.63, 2.25, z + 2.0], 0.02, 0.02); B.beam(M.chrome, [2.63, 2.25, z + 2.0], [2.45, 2.6, z + 2.0], 0.02, 0.02); B.cyl(M.chrome, 2.45, 2.6, z + 1.96, z + 1.99, 0.1, 14);
-    B.box(2.0, 2.65, 4.07, 4.28, z, z + 0.56, M.wallTile); }
-  { const F = at(0.45, 2.98, L1, E); basin(F, 0.55, true); }
-  mirror(0.205, 2.97, L1 + 1.5, 0.45, 0.7, 1, 0);
-  toilet(at(0.55, 4.0, L1, E));
-  B.rug(M.fabricTeal, 1.2, 1.85, 2.9, 3.4, L1 + 0.012);
-  B.box(1.75, 1.77, 2.21, 2.25, L1 + 1.25, L1 + 1.3, M.chrome); B.beam(M.chrome, [1.2, 2.23, L1 + 1.5], [1.72, 2.23, L1 + 1.5], 0.015, 0.015); B.box(1.25, 1.65, 2.215, 2.245, L1 + 0.95, L1 + 1.5, M.fabricWhite);
-  { const F = at(1.75, 4.22, L1, N); F.box(M.woodLight, -0.15, 0.15, -0.07, 0.07, 0, 0.5); for (let i = 0; i < 3; i++) F.rbox(i % 2 ? M.fabricTeal : M.fabricWhite, -0.13, 0.13, -0.06, 0.06, 0.5 + i * 0.07, 0.57 + i * 0.07, 0.02); }
+  // ---- bathroom: left empty
 
   // ---- laundry room
   const machine = (F, dryer) => {

@@ -374,7 +374,7 @@ export function buildHouse(B, M) {
   W([2.8, 3.75], [3.7, 3.75], 0.1, L1, f1, I, [{ s0: 0.0, s1: 0.8, ...d21, swing: -1, hingeEnd: true }]);
   // bathroom north (to laundry) and south (to hall)
   W([0.5, 2.15], [2.7, 2.15], 0.1, L1, f1, TT, [{ s0: 0.4, s1: 1.2, ...d21, swing: -1 }]);
-  W([0.2, 4.35], [2.7, 4.35], 0.1, L1, f1, IT, [{ s0: 0.8, s1: 1.6, ...d21, swing: -1 }]);
+  W([0.2, 4.35], [2.7, 4.35], 0.1, L1, f1, IT, [{ s0: 1.65, s1: 2.45, ...d21, swing: -1, hingeEnd: true }]);   // next to the bedroom door; opens inwards, hinged on the east
   // bedroom north wall, mamad walls
   W([-0.6, 6.3], [2.3, 6.3], 0.2, L1, f1, { plus: M.paintBlue, minus: int, cap: int, jamb: int }, [{ s0: 2.05, s1: 2.85, ...d21, swing: 1, hingeEnd: true }]);
   W([2.4, 6.2], [2.4, 9.5], 0.2, L1, f1, { plus: M.paintBlue, minus: M.paintWarm, cap: int, jamb: int });
