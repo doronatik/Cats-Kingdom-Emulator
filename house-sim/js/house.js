@@ -368,7 +368,11 @@ export function buildHouse(B, M) {
   const TT = { plus: M.wallTile, minus: M.wallTile, cap: M.wallTile, jamb: int };
   const d21 = { z0: L1, z1: L1 + 2.1, kind: 'door' };
   // parents' room
-  W([2.75, 0.2], [2.75, 4.4], 0.1, L1, f1, TI, [{ s0: 0.2, s1: 1.0, ...d21, swing: -1 }]); // plus = west (bathrooms); the en-suite door opens into it, hinged on the north (right-hand) side
+  W([2.75, 2.1], [2.75, 4.4], 0.1, L1, f1, TI); // plus = west (family bathroom)
+  // the en-suite takes a strip 0.7 m wide off the bedroom; its door opens inwards, hinged on the north (right-hand) side
+  W([3.45, 0.2], [3.45, 2.2], 0.1, L1, f1, TI, [{ s0: 0.15, s1: 0.95, ...d21, swing: -1 }]);
+  W([2.7, 2.15], [3.5, 2.15], 0.1, L1, f1, IT);
+  B.box(2.7, 3.4, 0.2, 2.1, L1, L1 + 0.006, M.bathTile, { bottom: false });
   W([3.7, 4.4], [6.2, 4.4], 0.2, L1, f1, I);
   // the bedroom door stands in line with the bathroom door beside it (no recess)
   W([2.8, 4.35], [3.7, 4.35], 0.1, L1, f1, I, [{ s0: 0.0, s1: 0.8, ...d21, swing: -1, hingeEnd: true }]);
@@ -665,7 +669,7 @@ export function buildHouse(B, M) {
   room('חדר מדרגות', 3.04, 6.2, 4.4, 6.3, 0);
   room('חדר מדרגות', 3.04, 6.2, 4.4, 6.3, 1.5);
   room('חדר מדרגות', 3.04, 6.2, 4.4, 6.3, 4.4);
-  room('חדר עדיה', 2.8, 6.4, 0, 4.4, L1);
+  room('שירותי עדיה', 2.7, 3.45, 0, 2.15, L1); room('חדר עדיה', 2.8, 6.4, 0, 4.4, L1);
   room('שירותי עדיה', 0, 2.7, 0, 2.15, L1);
   room('מסתור כביסה', 1.7, 3.65, -0.7, 0, L1);
   room('חדר רחצה', 0, 2.7, 2.15, 4.35, L1);

@@ -221,10 +221,10 @@ export function buildFurniture(B, M) {
   // ---- parents' room
   bed(at(5.39, 1.3, L1, S), M, 1.6, 2.0, M.fabricGreen, M.wood);   // against the east wall, head on the north wall
   nightstand(at(4.33, 0.45, L1, S), M);
-  B.rug(M.rug3, 3.1, 4.55, 1.0, 3.3, L1 + 0.012);
+  B.rug(M.rug3, 3.0, 4.5, 2.45, 3.6, L1 + 0.012);
   { const F = at(5.0, 4.0, L1, N);   // wardrobe on the south wall
     cabinet(F, M, 2.4, 0.6, 0, 2.4, M.white, 4, M.steel); }
-  mirror(2.805, 2.2, L1 + 1.3, 0.6, 1.5, 1, 0);   // full-length mirror on the west wall
+  mirror(2.805, 2.9, L1 + 1.3, 0.6, 1.5, 1, 0);   // full-length mirror on the west wall
   armchair(at(5.65, 3.0, L1, -2.2), M, M.fabricRose);
   rod(3.6, 0.26, 5.1, 0.26, L1 + 2.45); curtain(3.62, 0.26, 3.85, 0.26, L1 + 0.5, L1 + 2.45); curtain(4.85, 0.26, 5.08, 0.26, L1 + 0.5, L1 + 2.45);
   rod(6.15, 2.3, 6.15, 3.9, L1 + 2.45); curtain(6.15, 2.32, 6.15, 2.6, L1 + 0.05, L1 + 2.45); curtain(6.15, 3.6, 6.15, 3.88, L1 + 0.05, L1 + 2.45);
@@ -268,7 +268,7 @@ export function buildFurniture(B, M) {
   B.rug(M.fabricTeal, 1.15, 1.8, 3.1, 3.55, L1 + 0.012);
   B.beam(M.chrome, [0.212, 3.0, L1 + 1.7], [0.212, 3.1, L1 + 1.7], 0.03, 0.03); B.box(0.215, 0.25, 2.92, 3.18, L1 + 1.1, L1 + 1.7, M.fabricWhite);   // towel on a hook
   // en-suite: shower in the south-east corner, toilet on the south wall, basin on a cabinet against the diagonal wall
-  shower(1.9, 2.7, 1.3, 2.1, L1, 1.3);
+  shower(2.5, 3.4, 1.2, 2.1, L1, 1.2);
   toilet(at(1.4, 1.8, L1, N));
   { const DG = Math.hypot(1.7, 2.7), nx = 2.7 / DG, ny = 1.7 / DG, yawD = Math.atan2(2.7, -1.7);
     const dW = (t, off) => [1.811 - (1.7 / DG) * t + nx * off, 0.2 + (2.7 / DG) * t + ny * off];   // t from the north end of the diagonal wall, off into the room
@@ -279,7 +279,7 @@ export function buildFurniture(B, M) {
     const g = new THREE.CylinderGeometry(R + 0.02, R + 0.02, 0.012, 48);
     B.mesh(M.black, g, new THREE.Matrix4().compose(P(mp[0] + nx * 0.006, mp[1] + ny * 0.006, zc), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(nx, 0, ny)), new THREE.Vector3(1, 1, 1)));
     g.dispose(); }
-  B.rug(M.fabricWhite, 1.25, 1.8, 0.75, 1.2, L1 + 0.012);
+  B.rug(M.fabricWhite, 2.3, 3.0, 0.55, 1.05, L1 + 0.012);
 
   // ---- hall (first-floor lobby): a reading corner
   plant(at(1.1, 6.05, L1), M, 1.1, 'snake');
