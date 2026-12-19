@@ -311,24 +311,83 @@ function barkTex(size, seed) {
   });
 }
 
+// Plain-weave cloth, neutral so the material colour tints it: over/under threads, slubs and a matching height map.
+function weaveTex(size, seed, period = 4) {
+  const n = fbm(size, seed, [4, 16, 64]);
+  const r = rng(seed + 1);
+  const cells = size / period, wr = [], wf = [];
+  for (let i = 0; i < cells; i++) { wr.push(0.96 + r() * 0.08); wf.push(0.96 + r() * 0.08); }
+  const at = (x, y) => {
+    const cx = Math.floor(x / period), cy = Math.floor(y / period);
+    const fx = (x % period + 0.5) / period - 0.5, fy = (y % period + 0.5) / period - 0.5;
+    const over = (cx + cy) % 2 === 0;
+    const h = over ? Math.cos(Math.PI * fx) * (0.75 + 0.25 * Math.cos(Math.PI * fy * 2)) : Math.cos(Math.PI * fy) * (0.75 + 0.25 * Math.cos(Math.PI * fx * 2));
+    return { h, tone: over ? wr[cx] : wf[cy] };
+  };
+  const col = pixels(size, (x, y) => { const a = at(x, y); const v = 255 * Math.min(1, (0.87 + 0.13 * a.h) * a.tone * (0.94 + n[y * size + x] * 0.12)); return [v, v, v]; });
+  const bump = pixels(size, (x, y) => { const v = 255 * at(x, y).h; return [v, v, v]; });
+  return { col, bump };
+}
+
+// Furniture timber: one continuous board with long wavy grain, a few cathedral arches and pores; no plank joints.
+function veneerTex(size, base, seed, contrast = 0.2) {
+  const lo = fbm(size, seed, [2, 4, 8]), fine = fbm(size, seed + 9, [64, 128]);
+  const r = rng(seed + 3);
+  const b = hex(base);
+  const arcs = []; for (let i = 0; i < 3; i++) arcs.push([r() * size, r() * size, 0.6 + r() * 0.8]);
+  const ring = (x, y) => {
+    let d = y + (lo[(y % size) * size + ((x >> 3) % size)] - 0.5) * size * 0.35;      // slow drift along the board
+    for (const [ax, ay, k] of arcs) { let dx = Math.abs(x - ax); dx = Math.min(dx, size - dx); let dy = Math.abs(y - ay); dy = Math.min(dy, size - dy); d += (size * 0.07 * k) / (1 + (dx * dx) / (size * size * 0.02) + (dy * dy) / (size * size * 0.0012)); }
+    return d;
+  };
+  const f = (x, y) => { const d = ring(x, y); const g = 0.5 + 0.5 * Math.sin(d * 0.55); return 0.6 * g * g + 0.4 * (0.5 + 0.5 * Math.sin(d * 0.13 + 1.3)); };
+  const col = pixels(size, (x, y) => {
+    const g = f(x, y), pore = fine[y * size + ((x >> 2) % size)];
+    const k = 1 + contrast * (0.5 - g) + (pore - 0.5) * 0.1 + (lo[y * size + x] - 0.5) * 0.1;
+    return mul(b, k).map((v) => Math.min(255, v));
+  });
+  const bump = pixels(size, (x, y) => { const v = 255 * (0.75 - 0.4 * f(x, y) * fine[y * size + ((x >> 2) % size)]); return [v, v, v]; });
+  return { col, bump };
+}
+
+// Leather / faux leather grain height map
+function leatherBump(size, seed) {
+  const a = fbm(size, seed, [48, 96], 0.7), bfield = fbm(size, seed + 5, [24, 64], 0.6);
+  return pixels(size, (x, y) => { const v = 255 * Math.min(1, Math.abs(a[y * size + x] - 0.5) * 3.2 + bfield[y * size + x] * 0.35); return [v, v, v]; });
+}
+
 function rugTex(size, seed, a, b, c) {
   return canvas(size, (ctx) => {
-    ctx.fillStyle = a; ctx.fillRect(0, 0, size, size);
-    ctx.strokeStyle = b; ctx.lineWidth = size / 40;
-    ctx.strokeRect(size * 0.06, size * 0.06, size * 0.88, size * 0.88);
-    ctx.lineWidth = size / 120;
-    ctx.strokeRect(size * 0.1, size * 0.1, size * 0.8, size * 0.8);
-    const r = rng(seed);
-    ctx.strokeStyle = c; ctx.lineWidth = size / 160;
-    const n = 7;
+    const r = rng(seed), S = size, fr = S * 0.03;
+    ctx.fillStyle = '#e8e0d0'; ctx.fillRect(0, 0, S, S);
+    // fringe on the two short ends
+    ctx.strokeStyle = '#d8cfbc'; ctx.lineWidth = 1;
+    for (let x = 0; x < S; x += 3) { ctx.beginPath(); ctx.moveTo(x + r() * 1.5, 0); ctx.lineTo(x + r() * 1.5, fr); ctx.moveTo(x + r() * 1.5, S - fr); ctx.lineTo(x + r() * 1.5, S); ctx.stroke(); }
+    ctx.fillStyle = a; ctx.fillRect(0, fr, S, S - 2 * fr);
+    // border bands
+    const bands = [[0.0, b, 0.035], [0.035, a, 0.012], [0.047, c, 0.02], [0.067, b, 0.008]];
+    for (const [o, colr, wd] of bands) { ctx.strokeStyle = colr; ctx.lineWidth = S * wd; const q = S * (o + wd / 2); ctx.strokeRect(q, fr + q, S - 2 * q, S - 2 * fr - 2 * q); }
+    // small repeating motif in the border
+    ctx.fillStyle = a;
+    for (let i = 0; i < 26; i++) { const t = (i + 0.5) / 26; for (const [x, y] of [[t * S, fr + S * 0.0175], [t * S, S - fr - S * 0.0175], [S * 0.0175, fr + t * (S - 2 * fr)], [S - S * 0.0175, fr + t * (S - 2 * fr)]]) { ctx.beginPath(); ctx.moveTo(x, y - S * 0.009); ctx.lineTo(x + S * 0.009, y); ctx.lineTo(x, y + S * 0.009); ctx.lineTo(x - S * 0.009, y); ctx.fill(); } }
+    // field: lattice of diamonds with a centre medallion
+    const x0 = S * 0.1, x1 = S * 0.9, y0 = fr + S * 0.1, y1 = S - fr - S * 0.1, n = 6;
+    ctx.lineWidth = S / 200;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const cx = size * (0.16 + (0.68 * (i + 0.5)) / n), cy = size * (0.16 + (0.68 * (j + 0.5)) / n), s = (size * 0.68) / n / 2.4;
-      ctx.beginPath(); ctx.moveTo(cx, cy - s); ctx.lineTo(cx + s, cy); ctx.lineTo(cx, cy + s); ctx.lineTo(cx - s, cy); ctx.closePath();
-      ctx.stroke();
+      const cx = x0 + ((x1 - x0) * (i + 0.5)) / n, cy = y0 + ((y1 - y0) * (j + 0.5)) / n, sx = (x1 - x0) / n / 2.3, sy = (y1 - y0) / n / 2.3;
+      ctx.strokeStyle = (i + j) % 2 ? b : c;
+      ctx.beginPath(); ctx.moveTo(cx, cy - sy); ctx.lineTo(cx + sx, cy); ctx.lineTo(cx, cy + sy); ctx.lineTo(cx - sx, cy); ctx.closePath(); ctx.stroke();
+      ctx.fillStyle = (i + j) % 2 ? c : b; ctx.fillRect(cx - S / 170, cy - S / 170, S / 85, S / 85);
     }
-    const img = ctx.getImageData(0, 0, size, size);
-    for (let k = 0; k < size * size; k++) {
-      const f = 0.9 + r() * 0.2;
+    ctx.fillStyle = b; ctx.globalAlpha = 0.85;
+    ctx.beginPath(); ctx.moveTo(S / 2, S * 0.36); ctx.lineTo(S * 0.62, S / 2); ctx.lineTo(S / 2, S * 0.64); ctx.lineTo(S * 0.38, S / 2); ctx.fill();
+    ctx.fillStyle = a; ctx.beginPath(); ctx.moveTo(S / 2, S * 0.41); ctx.lineTo(S * 0.58, S / 2); ctx.lineTo(S / 2, S * 0.59); ctx.lineTo(S * 0.42, S / 2); ctx.fill();
+    ctx.fillStyle = c; ctx.beginPath(); ctx.arc(S / 2, S / 2, S * 0.03, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+    // yarn: knot rows, colour drift, speckle
+    const img = ctx.getImageData(0, 0, S, S), lo = fbm(S, seed + 2, [3, 6]);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const k = y * S + x, f = (0.9 + r() * 0.2) * (0.93 + lo[k] * 0.14) * (y % 2 ? 0.97 : 1.02);
       img.data[k * 4] *= f; img.data[k * 4 + 1] *= f; img.data[k * 4 + 2] *= f;
     }
     ctx.putImageData(img, 0, 0);
@@ -485,6 +544,23 @@ export function makeMaterials(renderer) {
   w = woodPlanks(512, 5, 0x7a5233, 35, { joints: 1 });
   M.deck = std({ map: T(w.col), bumpMap: T(w.bump, false), bumpScale: 0.6, roughness: 0.75 }, { uvScale: 0.7 });
 
+  // furniture timbers: continuous veneer; the ...V variants run the grain vertically on upright faces
+  const ven = (base, seed, rough, contrast) => { const v = veneerTex(512, base, seed, contrast); return std({ map: T(v.col), bumpMap: T(v.bump, false), bumpScale: 0.12, roughness: rough }, { uvScale: 1.1 }); };
+  const upright = (m) => { const c = m.clone(); for (const k of ['map', 'bumpMap']) { c[k] = m[k].clone(); c[k].rotation = Math.PI / 2; c[k].needsUpdate = true; } return c; };
+  M.fWood = ven(0x94623c, 131, 0.5, 0.26); M.fWoodV = upright(M.fWood);
+  M.fWoodDark = ven(0x5e3d24, 132, 0.45, 0.3); M.fWoodDarkV = upright(M.fWoodDark);
+  M.fWoodLight = ven(0xd9bd96, 133, 0.5, 0.16); M.fWoodLightV = upright(M.fWoodLight);
+  M.fOak = ven(0xc9a36c, 134, 0.45, 0.2); M.fOakV = upright(M.fOak);
+  M.laminate = std({ color: 0xf4f3ef, roughness: 0.38 });          // white furniture board
+  M.shadow = std({ color: 0x1b1a19, roughness: 1 });               // reveals and shadow gaps between doors
+  M.ceramic = std({ color: 0xf2efe8, roughness: 0.22 });
+  M.ceramicBlue = std({ color: 0x3e6a80, roughness: 0.25 });
+  M.ceramicSand = std({ color: 0xcdb99a, roughness: 0.6 });
+  M.paper = std({ color: 0xefe8d6, roughness: 0.9 });
+  M.gold = std({ color: 0xd7b56a, roughness: 0.35, metalness: 0.8 });
+  M.blackMetal = std({ color: 0x1b1c1e, roughness: 0.45, metalness: 0.6 });
+  M.plasticWhite = std({ color: 0xf3f3f1, roughness: 0.35 });
+
   const rt = roofTiles(1024, 41);
   // (1) clay roof tiles, grey-blue
   M.roof = std({ map: T(rt.col), bumpMap: T(rt.bump, false), bumpScale: 2.2, roughness: 0.75, side: THREE.DoubleSide }, { uvScale: 2.4 });
@@ -518,7 +594,8 @@ export function makeMaterials(renderer) {
   M.ironGrey = std({ color: 0x53575c, roughness: 0.6, metalness: 0.15 }); // dark grey painted iron (fence, gates)
   M.brass = std({ color: 0xc9a45a, roughness: 0.3, metalness: 0.9 });
 
-  const fab = (seed, color) => std({ map: T(noiseTex(256, seed, color, 0.1, 0.22, [64, 128])), roughness: 1 }, { uvScale: 0.5 });
+  const wv = weaveTex(512, 90), wvCol = T(wv.col), wvBump = T(wv.bump, false);
+  const fab = (seed, color, o = {}) => std({ color, map: wvCol, bumpMap: wvBump, bumpScale: o.bump ?? 0.7, roughness: o.rough ?? 0.96 }, { uvScale: o.scale ?? 0.36 });
   M.fabricGrey = fab(91, 0x8f9499);
   M.fabricBeige = fab(92, 0xcfc2ab);
   M.fabricBlue = fab(93, 0x4c6a8c);
@@ -529,11 +606,17 @@ export function makeMaterials(renderer) {
   M.fabricDark = fab(98, 0x2f3338);
   M.fabricTeal = fab(99, 0x3f8a8a);
   M.fabricTurquoise = fab(98, 0x2bb3ad);
-  M.leather = std({ color: 0x6a4630, roughness: 0.55 });
+  M.linen = fab(0, 0xf4f1ea, { scale: 0.2, bump: 0.5 });          // bed linen: finer weave
+  M.linenGrey = fab(0, 0xb9bcc0, { scale: 0.2, bump: 0.5 });
+  M.knit = fab(0, 0xd8c9ae, { scale: 0.7, bump: 2.2 });            // chunky throw blanket
+  M.knitGrey = fab(0, 0x8a8f94, { scale: 0.7, bump: 2.2 });
+  M.wicker = fab(0, 0xb89868, { scale: 1.1, bump: 3.0, rough: 0.8 });
+  M.leather = std({ color: 0x6a4630, roughness: 0.5, bumpMap: T(leatherBump(256, 88), false), bumpScale: 0.6 }, { uvScale: 0.25 });
   M.curtain = std({ map: T(noiseTex(256, 101, 0xe9e4da, 0.06, 0.12, [64, 128])), roughness: 1, side: THREE.DoubleSide, transparent: true, opacity: 0.93 }, { uvScale: 0.6 });
   M.rug1 = std({ map: T(rugTex(512, 111, '#b9a68c', '#6e3b2f', '#3f4d5c')), roughness: 1 }, { ownUV: true });
   M.rug2 = std({ map: T(rugTex(512, 112, '#3f5873', '#e6dcc8', '#c79a3a')), roughness: 1 }, { ownUV: true });
   M.rug3 = std({ map: T(rugTex(512, 113, '#d9cfc0', '#8a8f7a', '#b5766a')), roughness: 1 }, { ownUV: true });
+  { const pile = wvBump.clone(); pile.repeat.set(70, 90); pile.needsUpdate = true; for (const m of [M.rug1, M.rug2, M.rug3]) { m.bumpMap = pile; m.bumpScale = 1.5; } }
 
   // glass: no diffuse at all, only mirror-like reflection added on top of a slightly tinted view
   M.glass = new THREE.MeshStandardMaterial({ color: 0x0b1114, roughness: 0.02, metalness: 0, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false,
@@ -599,7 +682,7 @@ export function makeMaterials(renderer) {
   M.art1 = std({ map: T(artTex(256, 201, ['#efe6d6', '#c7613c', '#2f4a5e', '#d9a441', '#7f9a85'])), roughness: 0.8 }, { ownUV: true });
   M.art2 = std({ map: T(artTex(256, 202, ['#1f2d3a', '#e0b23f', '#d9d2c2', '#8a3a3a', '#4f7a8a'])), roughness: 0.8 }, { ownUV: true });
   M.art3 = std({ map: T(artTex(256, 203, ['#f3efe6', '#7d9c78', '#c98d8d', '#3c4f6b'])), roughness: 0.8 }, { ownUV: true });
-  M.books = [0x8a3a3a, 0x2f4a5e, 0xd9a441, 0x4f7a5a, 0xe9e4da, 0x6a4a7a, 0x1f1f1f, 0xb5673f].map((c) => std({ color: c, roughness: 0.8 }));
+  M.books = [0x8a3a3a, 0x2f4a5e, 0xd9a441, 0x4f7a5a, 0xe9e4da, 0x6a4a7a, 0x1f1f1f, 0xb5673f, 0x9aa7ad, 0x27384a, 0xc9c0a8, 0x7d2f3a, 0x3d5b4f].map((c) => std({ color: c, roughness: 0.7 }));
   M.catOrange = std({ map: T(noiseTex(64, 301, 0xd98a3a, 0.5, 0.2, [8, 16])), roughness: 1 }, { uvScale: 0.2 });
   M.catGrey = std({ map: T(noiseTex(64, 302, 0x7d8085, 0.4, 0.2, [8, 16])), roughness: 1 }, { uvScale: 0.2 });
   M.catBlack = std({ color: 0x1b1b1d, roughness: 0.9 });

@@ -448,6 +448,7 @@ export function buildHouse(B, M) {
   W([2.55, 6.4], [2.3, 6.4], 0.2, a0, U(6.5) - 0.02, E);
   B.doors.push({ x: 2.555, y: 6.4, z: L2 + 0.005, w: 0.79, h: 1.6, a0: 0, swing: 1, style: 'wood', cx: 2.95, cy: 6.4 }); // a wooden door; opens out onto the terrace, hinged on the right (west)
   B.box(2.55, 3.35, 6.3, 6.5, L2 + 1.62, U(6.5) - 0.02, ext);
+  B.box(2.55, 3.35, 6.3, 6.5, a0, L2, { px: ext, nx: ext, top: M.coping, bottom: ext, plus: ext, minus: int });   // threshold: closes the wall under the door leaf
   // wall between the west attic and the terrace, continuing as a parapet
   B.panel([2.4, 6.5], [2.4, 7.9], 0.2, [[0, a0], [1.4, a0], [1.4, U(7.9)], [0, U(6.5)]], { plus: int, minus: ext, edge: ext });
   B.collide(2.3, 2.5, 6.5, 7.9, a0, 9, true);

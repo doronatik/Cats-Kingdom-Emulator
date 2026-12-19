@@ -389,7 +389,7 @@ function tuxedoOnBack() {
   return { g, update };
 }
 
-// ---- 3. the ginger, asleep in a tight curl on a dining chair
+// ---- 3. the ginger, asleep in a tight curl on the rocking chair
 function gingerCurled() {
   const g = new THREE.Group(), c = COAT.ginger, R = 0.105, y0 = 0.05;
   const at = (deg, r, y) => { const a = (deg * Math.PI) / 180; return [r * Math.cos(a), y, r * Math.sin(a)]; };
@@ -425,7 +425,7 @@ export function buildCats(scene) {
   // bowl against the wall in front of the fridge; the cat faces it from the open floor
   place(tabbyEating(), 1.668, 8.136, 0, Math.atan2(-0.86, -0.51));
   place(tuxedoOnBack(), 4.5, 1.44, 0.5, Math.PI);
-  place(gingerCurled(), 2.2, 3.0, 0.5, 0.6);
+  place(gingerCurled(), 2.804, 1.759, 0.42, 0.9);   // asleep on the rocking chair in the living room
   let last = -1;
   return (t, cam) => {
     for (const c of cats) {
