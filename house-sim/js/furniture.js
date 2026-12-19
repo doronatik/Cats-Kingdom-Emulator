@@ -438,8 +438,8 @@ export function buildFurniture(B, M) {
   rod(-0.76, 7.1, -0.76, 9.1, L1 + 2.45); curtain(-0.76, 7.12, -0.76, 7.38, L1 + 0.6, L1 + 2.45, M.curtain); curtain(-0.76, 8.87, -0.76, 9.08, L1 + 0.6, L1 + 2.45, M.curtain);
 
   // ---- mamad (protected room): a bedroom
-  bed(at(4.69, 8.89, L1, W), M, 1.2, 2.0, M.fabricTeal, M.wood);            // a bed-and-a-half (1.2 m) in the south-east corner, along the south wall, head to the east
-  cabinet(at(2.81, 8.45, L1, E), M, 1.2, 0.6, 0, 2.3, M.white, 2, M.steel);  // wardrobe on the west wall
+  bed(at(4.69, 8.89, L1, W), M, 1.2, 2.0, M.fabricTeal, M.wood, { headboard: false });   // a youth bed (1.2 m, no headboard) in the south-east corner, along the south wall, head to the east
+  cabinet(at(2.81, 8.9, L1, E), M, 1.2, 0.6, 0, 2.3, M.white, 2, M.steel);   // wardrobe on the west wall, tight in the south-west corner
   { const F = at(5.09, 6.79, L1, N);                                          // desk on the north wall
     desk(F, 1.2, 0.56, M.wood, M.blackMetal); laptop(F, 0, -0.03);
     books(F, M, 0.3, 0.56, -0.16, 0.75, 0.16, 6); F.box(M.blackMetal, 0.28, 0.3, -0.24, -0.08, 0.75, 0.9); tableLamp(F.sub(-0.45, -0.12, 0.75), M); penCup(F, 0.2, 0.12); }

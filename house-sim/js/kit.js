@@ -309,17 +309,20 @@ export function rockingChair(F, M, fab = M.fabricGrey, wood = M.oak) {
 }
 
 // bed with its head at local +y: timber frame and headboard, mattress, duvet with a turned-back top, pillows, a throw at the foot
-export function bed(F, M, w, len = 2.0, cover = M.fabricBlue, frameMat = M.woodLight) {
+export function bed(F, M, w, len = 2.0, cover = M.fabricBlue, frameMat = M.woodLight, opts = {}) {
   const hw = w / 2, hl = len / 2, mt = 0.5, fv = upright(M, frameMat), dbl = w > 1.3;
   for (const [x, y] of [[-hw, -hl + 0.04], [hw, -hl + 0.04], [-hw, hl + 0.03], [hw, hl + 0.03]]) F.box(fv, x - 0.03, x + 0.03, y - 0.03, y + 0.03, 0, 0.14);
   for (const s of [-1, 1]) F.rbox(frameMat, s * hw - 0.02 + (s > 0 ? 0.01 : -0.01), s * hw + 0.02 + (s > 0 ? 0.01 : -0.01), -hl, hl, 0.13, 0.34, 0.008, 1);
   F.rbox(frameMat, -hw - 0.03, hw + 0.03, -hl, -hl + 0.035, 0.13, 0.36, 0.008, 1);
   F.box(M.shadow, -hw + 0.01, hw - 0.01, -hl + 0.035, hl, 0.2, 0.26);
-  // headboard: two posts, a framed panel and a cap rail
-  for (const s of [-1, 1]) F.rbox(fv, s * (hw + 0.03) - 0.035, s * (hw + 0.03) + 0.035, hl - 0.012, hl + 0.07, 0, 1.03, 0.008, 1);
-  F.rbox(frameMat, -hw, hw, hl - 0.006, hl + 0.05, 0.2, 1.03, 0.006, 1);
-  F.rbox(frameMat, -hw - 0.075, hw + 0.075, hl - 0.022, hl + 0.08, 1.02, 1.05, 0.01, 1);
-  F.rbox(frameMat, -hw, hw, hl - 0.016, hl + 0.05, 0.6, 0.645, 0.006, 1);
+  if (opts.headboard === false) F.rbox(frameMat, -hw - 0.03, hw + 0.03, hl - 0.035, hl, 0.13, 0.36, 0.008, 1);   // youth bed: a plain rail at the head, like the foot
+  else {
+    // headboard: two posts, a framed panel and a cap rail
+    for (const s of [-1, 1]) F.rbox(fv, s * (hw + 0.03) - 0.035, s * (hw + 0.03) + 0.035, hl - 0.012, hl + 0.07, 0, 1.03, 0.008, 1);
+    F.rbox(frameMat, -hw, hw, hl - 0.006, hl + 0.05, 0.2, 1.03, 0.006, 1);
+    F.rbox(frameMat, -hw - 0.075, hw + 0.075, hl - 0.022, hl + 0.08, 1.02, 1.05, 0.01, 1);
+    F.rbox(frameMat, -hw, hw, hl - 0.016, hl + 0.05, 0.6, 0.645, 0.006, 1);
+  }
   // mattress and fitted sheet
   F.rbox(M.linen, -hw + 0.008, hw - 0.008, -hl + 0.04, hl - 0.004, 0.26, mt, 0.05);
   // duvet from the foot up to the pillows, hanging over both sides and the foot
